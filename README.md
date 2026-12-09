@@ -39,6 +39,7 @@ that residents can search and view.
 
 ## API Documentation
 
-See the [Proposed API Contract](API_Contract.md)
-for API endpoints, data structures, accepted values,
-validation rules and authentication requirements.
+See the [Proposed API Contract](API_Contract.md) for
+API endpoints, data models, accepted values, request
+and response structures, security requirements and
+frontend/backend integration specifications.
