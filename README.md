@@ -39,5 +39,6 @@ that residents can search and view.
 
 ## API Documentation
 
-See the [API Integration Guide](API_Guide.md)
-for the proposed API specifications.
+See the [Proposed API Contract](API_Contract.md)
+for API endpoints, data structures, accepted values,
+validation rules and authentication requirements.
