@@ -556,4 +556,22 @@ footer {
     td {
         padding: 10px;
     }
+
+/* Decision Summary */
+
+    .summaryHeading {
+        margin-top: 24px;
+        margin-bottom: 12px;
+    }
+
+    #decisionSummary {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    textarea#decisionSummary {
+        min-height: 150px;
+        line-height: 1.6;
+    }
+
 }

@@ -1,45 +1,750 @@
-
 # City Decisions Tracker
 
 ## Project Overview
 
-A web application designed to turn public city documents
-into searchable, verified decision records.
+City Decisions Tracker is a web application designed
+to convert official council documents into searchable,
+evidence-supported decision records.
 
-The application allows private reviewers to upload
-official documents, review evidence and publish records
-that residents can search and view.
+The application allows authorized reviewers to upload
+official PDF documents, inspect extracted text, manage
+supporting evidence and publish verified records that
+residents can search, view and export.
+
+The initial implementation focuses on official Dublin
+council documents.
+
+---
+
+## Project Objectives
+
+- Improve access to official council decisions.
+- Present decision information in a searchable format.
+- Link decisions to official supporting evidence.
+- Distinguish verified decisions from unverified outcomes.
+- Provide concise, evidence-supported decision summaries.
+- Maintain clear official source references.
+- Separate resident guidance from decision evidence.
+- Prevent unsupported approval claims.
+- Provide a secure reviewer workflow.
+
+---
+
+## Core Features
+
+### Private Reviewer Features
+
+- Reviewer authentication.
+- Official PDF document upload.
+- Document metadata collection.
+- SHA-256 duplicate PDF detection.
+- Preservation of official source URLs and meetings.
+- PDF text extraction by page.
+- Manual evidence entry.
+- Draft record creation and editing.
+- Decision summary management.
+- Multiple evidence sources.
+- Evidence inspection and source links.
+- Decision status management.
+- Record publishing.
+
+### Public Features
+
+- Published decision search.
+- Keyword filtering.
+- City filtering.
+- Topic filtering.
+- Meeting date filtering.
+- Decision status filtering.
+- Published item details.
+- Decision summaries.
+- Official supporting evidence.
+- Official source links.
+- Separate resident guidance links.
+- Published JSON export.
+
+---
 
 ## Team Responsibilities
 
-- Sam: Frontend development and user testing.
-- Edward: Spring Boot backend and REST API development.
-- Michael: PostgreSQL database development.
+| Developer | Role | Responsibilities |
+| --- | --- | --- |
+| Sam | Frontend | HTML, CSS, JavaScript, responsive design, API integration, first-time user and workflow testing |
+| Edward | Backend | Java 21, Spring Boot, REST API, Spring Security, PDFBox, business logic and backend integration |
+| Michael | Database | PostgreSQL schema, relationships, migrations, constraints, data integrity and database integration |
+
+---
 
 ## Technologies
 
-- HTML
-- CSS
-- JavaScript
-- Spring Boot
+### Frontend
+
+- HTML5
+- CSS3
+- Vanilla JavaScript
+- Fetch API
+- FormData
+- JSON
+- Responsive Web Design
+
+### Backend
+
 - Java 21
-- PostgreSQL
+- Spring Boot
+- Maven
+- Spring Security
+- Spring Data JPA
+- Apache PDFBox
+- SHA-256 Hashing
+- REST API
 
-## Frontend Screens
+### Database
 
-- Document Upload
-- Review and Publish
-- Public Search
-- Item Details
+- PostgreSQL 17.12
+- SQL
+- Relational database design
+- Database constraints
+- Database migrations
 
-## Repository Branches
+### Development Tools
 
-- main: City Decisions Tracker
-- computer-basics-recap: Previous internship project
+- Visual Studio Code
+- IntelliJ IDEA
+- Git
+- GitHub
+- Browser Developer Tools
+
+---
+
+## System Architecture
+
+    Frontend
+    HTML / CSS / JavaScript
+    Sam
+             |
+             | HTTP / REST API / JSON
+             |
+    Backend
+    Spring Boot / Java 21
+    Edward
+             |
+             | JDBC / JPA
+             |
+    Database
+    PostgreSQL 17.12
+    Michael
+
+The frontend communicates with the backend through
+REST API requests.
+
+The backend manages authentication, PDF processing,
+validation, publication rules and database communication.
+
+The database stores application records and maintains
+relational data integrity.
+
+---
+
+## Repository Structure
+
+    city-decisions-tracker/
+    |
+    |-- backend/
+    |
+    |-- database/
+    |
+    |-- frontend/
+    |   |
+    |   |-- js/
+    |   |   |-- api.js
+    |   |   |-- details.js
+    |   |   |-- login.js
+    |   |   |-- review.js
+    |   |   |-- search.js
+    |   |   |-- upload.js
+    |   |
+    |   |-- details.html
+    |   |-- index.html
+    |   |-- login.html
+    |   |-- review.html
+    |   |-- style.css
+    |   |-- upload.html
+    |
+    |-- .gitignore
+    |-- API_Contract.md
+    |-- README.md
+
+The backend and database folder structures will
+be expanded as their implementations progress.
+
+Temporary .gitkeep files may be removed once
+actual project files are added.
+
+---
+
+## Frontend Files
+
+| File | Purpose |
+| --- | --- |
+| index.html | Public decision search |
+| login.html | Reviewer authentication |
+| upload.html | Official PDF upload |
+| review.html | Item review, evidence and publishing |
+| details.html | Published item details |
+| style.css | Shared responsive application styling |
+| js/api.js | Shared REST API and security functions |
+| js/login.js | Reviewer login functionality |
+| js/search.js | Public search, filtering and JSON export |
+| js/upload.js | PDF upload and extraction feedback |
+| js/review.js | Item management, summaries, evidence and publishing |
+| js/details.js | Published item information and evidence display |
+
+---
+
+## Data Model
+
+The application uses the following logical entities:
+
+- Meeting
+- Item
+- Document
+- DocumentPage
+- Evidence
+
+### Meeting
+
+Stores city and council meeting information.
+
+### Item
+
+Stores the official item number, title, topic,
+decision status, publication state, decision summary
+and optional resident guidance URL.
+
+### Document
+
+Stores official source information, meeting
+associations and PDF extraction status.
+
+### DocumentPage
+
+Stores PDF text by page using positive page numbers
+and a unique document and page number constraint.
+
+### Evidence
+
+Associates an item with an official document,
+page or section reference and supporting excerpt.
+
+The final database implementation may include
+additional normalized PDF content structures to
+support duplicate content reuse.
+
+---
+
+## Decision Status Values
+
+| Status | Description |
+| --- | --- |
+| scheduled | Item appears on an official meeting agenda |
+| recommended | Official staff report recommends an action |
+| discussed | Official records document discussion |
+| approved | Official action records establish approval |
+| not_verified | The decision outcome is not established |
+
+Approval requires qualifying official evidence.
+
+An agenda or staff report alone cannot establish
+that an item was approved.
+
+---
+
+## Publication States
+
+| State | Description |
+| --- | --- |
+| draft | Private record requiring review |
+| published | Record available through public endpoints |
+
+New items default to draft and not_verified.
+
+Publication state is managed by the backend.
+
+Published does not automatically mean Approved.
+
+---
+
+## Decision Summary
+
+The proposed decisionSummary field allows
+reviewers to provide a concise explanation of
+a decision supported by official evidence.
+
+Proposed specification:
+
+- JSON field: decisionSummary
+- Database column: decision_summary
+- Java type: String
+- PostgreSQL type: VARCHAR(2000)
+- Maximum length: 2000 characters
+- Required: No
+- Default value: NULL
+
+The summary remains separate from decision status
+and supporting evidence.
+
+Published summaries are displayed on the public
+item details page and included in JSON export.
+
+The final field length and nullability require
+team confirmation.
+
+---
+
+## PDF Processing
+
+The backend will use Apache PDFBox to extract
+text from uploaded PDF documents.
+
+Extracted text will be accessible by page.
+
+SHA-256 hashing will be used to detect identical
+PDF content and avoid unnecessary repeated
+extraction.
+
+Official source URLs and valid meeting associations
+must remain available even when PDF content is reused.
+
+Manual evidence entry remains available when
+automatic extraction fails.
+
+OCR and automated web crawling are outside the
+initial project scope.
+
+---
+
+## Authentication and Security
+
+The application uses a proposed Spring Security
+session-based authentication configuration.
+
+Private reviewer functionality includes:
+
+- PDF uploads.
+- Document retrieval.
+- Extracted PDF text.
+- Draft creation.
+- Record editing.
+- Evidence management.
+- Publishing.
+
+Public functionality includes:
+
+- Published record search.
+- Published item details.
+- Published JSON export.
+
+State-changing requests require CSRF protection.
+
+Backend authorization remains mandatory even when
+private interface elements are hidden.
+
+Actual passwords, database credentials and
+environment secrets must not be committed to GitHub.
+
+---
 
 ## API Documentation
 
-See the [Proposed API Contract](API_Contract.md) for
-API endpoints, data models, accepted values, request
-and response structures, security requirements and
-frontend/backend integration specifications.
+See the [API Contract](API_Contract.md) for the
+complete integration specifications.
+
+The API contract includes:
+
+- REST API endpoints.
+- Request and response structures.
+- Data models.
+- Decision status rules.
+- Field length restrictions.
+- Decision summary specification.
+- PDF duplicate handling.
+- PDF page extraction.
+- Evidence consistency.
+- Authentication and authorization.
+- CSRF protection.
+- Validation requirements.
+- Error response formats.
+- Integration testing requirements.
+
+API Base URL:
+
+    /api
+
+Proposed Local Backend Address:
+
+    http://localhost:8080
+
+---
+
+## Local Development
+
+### Prerequisites
+
+- Git
+- Modern web browser
+- Java 21
+- Maven
+- PostgreSQL 17.12
+- Visual Studio Code or IntelliJ IDEA
+
+Frontend-only visual development does not
+require Java or PostgreSQL.
+
+---
+
+## Clone Repository
+
+```bash
+git clone https://github.com/Samp0603/city-decisions-tracker.git
+```
+
+```bash
+cd city-decisions-tracker
+```
+
+---
+
+## Frontend Setup
+
+1. Open the repository in Visual Studio Code.
+2. Open frontend/index.html.
+3. Install the Live Server extension if needed.
+4. Select Open with Live Server.
+5. Test the public search and login layouts.
+6. Use Browser Developer Tools to test responsive layouts.
+
+Live Server supports frontend visual development.
+
+Full reviewer authentication, uploads, evidence
+management, publishing, search and JSON export
+require a connected backend.
+
+The frontend uses relative same-origin API requests:
+
+```javascript
+const API_BASE_URL = "/api";
+```
+
+The proposed integrated application will be served
+through Spring Boot rather than Live Server.
+
+Node.js is not required to run the frontend.
+
+---
+
+## Backend Setup
+
+The backend uses Java 21, Spring Boot and Maven.
+
+Once the backend application has been initialized:
+
+1. Open the backend project in IntelliJ IDEA.
+2. Configure Java 21.
+3. Configure the PostgreSQL database connection.
+4. Configure the required environment variables.
+5. Apply the database schema or migrations.
+6. Start the Spring Boot application.
+7. Verify REST API connectivity.
+
+A typical Maven startup command is:
+
+```bash
+mvn spring-boot:run
+```
+
+If the project contains a Maven Wrapper, use the
+appropriate wrapper command instead.
+
+The final backend startup instructions will be
+maintained by Edward.
+
+---
+
+## Database Setup
+
+Database System:
+
+    PostgreSQL 17.12
+
+Database Name:
+
+    city_decisions_tracker
+
+Default Database Port:
+
+    5432
+
+Database responsibilities include:
+
+- Creating the database schema.
+- Establishing entity relationships.
+- Creating database migrations.
+- Enforcing mandatory foreign keys.
+- Enforcing unique item constraints.
+- Enforcing positive PDF page numbers.
+- Supporting decision summaries.
+- Supporting duplicate content detection.
+- Supporting evidence consistency.
+
+Final database initialization and migration
+instructions will be maintained by Michael.
+
+Database credentials must be configured securely
+and excluded from GitHub.
+
+---
+
+## Integrated Application Setup
+
+Once the frontend, backend and database are
+connected:
+
+1. Start PostgreSQL.
+2. Apply the agreed database migrations.
+3. Configure the backend database connection.
+4. Configure Spring Security.
+5. Make the frontend files available through
+   Spring Boot static resources.
+6. Start the Spring Boot application.
+7. Open the integrated application in a browser.
+
+Proposed application address:
+
+    http://localhost:8080/
+
+The final static resource configuration and
+deployment process will be confirmed during
+backend integration.
+
+---
+
+## Repository Branches
+
+| Branch | Purpose |
+| --- | --- |
+| main | Shared stable City Decisions Tracker application |
+| computer-basics-recap | Preserved previous internship project |
+| feature/frontend | Sam's frontend development |
+
+The following branch names are proposed for
+the other project components:
+
+- feature/backend — Edward
+- feature/database — Michael
+
+Each developer may maintain their own
+assigned feature branch.
+
+---
+
+## Git Development Workflow
+
+The team uses feature branches and pull requests
+to coordinate development.
+
+### Create a Feature Branch
+
+```bash
+git switch main
+git pull origin main
+git switch -c feature/your-component
+```
+
+### Save and Commit Changes
+
+```bash
+git status
+git add path-to-assigned-component
+git commit -m "Describe completed changes"
+```
+
+### Push Feature Branch
+
+```bash
+git push -u origin feature/your-component
+```
+
+### Pull Request Workflow
+
+1. Push the completed feature branch.
+2. Open the repository on GitHub.
+3. Create a pull request.
+4. Select main as the base branch.
+5. Select the feature branch as the compare branch.
+6. Describe the changes and testing performed.
+7. Request team review.
+8. Resolve identified issues.
+9. Complete integration testing.
+10. Merge approved changes into main.
+
+Shared API or database changes must be communicated
+before integration.
+
+Avoid direct changes to main during feature development.
+
+Do not force-push shared branches.
+
+---
+
+## Testing
+
+### Frontend Testing
+
+- Desktop layouts.
+- Tablet layouts.
+- Mobile layouts.
+- Navigation.
+- Form validation.
+- Error handling.
+- Decision summary character limits.
+- JavaScript file loading.
+- First-time user testing.
+
+### Backend and Database Testing
+
+- Reviewer authentication.
+- CSRF protection.
+- Unauthorized request rejection.
+- PDF upload validation.
+- Duplicate PDF detection.
+- Official source preservation.
+- PDF page extraction.
+- Manual evidence support.
+- Database relationship constraints.
+- Decision summary persistence.
+- Evidence consistency.
+- Decision status validation.
+
+### Workflow Testing
+
+- Reviewer login.
+- Document upload.
+- Extracted page inspection.
+- Draft creation.
+- Decision summary entry.
+- Evidence creation and editing.
+- Decision status selection.
+- Publication.
+- Public search.
+- Public item details.
+- JSON export.
+- Reviewer logout.
+
+Draft records must never be exposed through
+public search, item details or JSON export.
+
+---
+
+## Demonstration Requirements
+
+The initial demonstration will use:
+
+- Three real Dublin council items.
+- Two official council meetings.
+- Winter storm preparation from the December 1 meeting.
+- An official Storm Preparedness resident guidance link.
+- An item with an unverified outcome.
+- An approved item supported by official meeting minutes.
+- Multiple linked evidence sources.
+
+All demonstration records must use verified
+official council documents.
+
+Example data used during development must not
+be presented as verified council decisions.
+
+---
+
+## Project Scope Exclusions
+
+The following features are outside the
+initial project scope:
+
+- Live alerts.
+- Real resident data.
+- Chatbot functionality.
+- Automatic publication.
+- Multi-city rollout.
+- NexGenKlick application integration.
+- Automated web crawling.
+- OCR.
+
+---
+
+## Project Status
+
+The project is currently in development.
+
+### Current Development Areas
+
+- Frontend screen implementation.
+- Responsive application styling.
+- Reviewer login interface.
+- API contract alignment.
+- Decision summary implementation.
+- Backend initialization.
+- PostgreSQL schema development.
+- Duplicate PDF content handling.
+- Database relationship design.
+- Feature branch collaboration.
+
+### Pending Integration
+
+- Final decision summary specifications.
+- Final duplicate PDF storage structure.
+- Final evidence consistency rules.
+- Backend REST API implementation.
+- Database migrations.
+- Authentication integration.
+- Complete frontend and backend integration.
+- Automated testing.
+- User and workflow testing.
+- Staging deployment.
+
+The API contract documents agreed design
+directions and remaining proposed specifications.
+
+Full application functionality must be confirmed
+through integration testing.
+
+---
+
+## Project Deliverables
+
+- Shared GitHub repository.
+- Frontend application.
+- Spring Boot backend.
+- PostgreSQL database.
+- Database schema and migrations.
+- API contract.
+- README documentation.
+- Official public-source fixtures.
+- Automated tests.
+- User testing evidence.
+- Workflow testing evidence.
+- Staging deployment or demonstration recording.
+- Individual contribution evidence.
+
+---
+
+## Project Context
+
+Developed as part of the Herzing College
+Software Development internship project with
+Catalyst Learning Solutions Inc.
+
+Team Members:
+
+- Sam — Frontend Development
+- Edward — Backend Development
+- Michael — Database Development

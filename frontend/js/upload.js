@@ -8,10 +8,12 @@ async function displayUpload(data) {
 
     let status = label(data.extractionState);
 
-    if (data.duplicate) {
+// Display Duplicate PDF Information
 
-        status += " - Existing document reused";
-    }
+if (data.duplicate) {
+
+    status += " - Duplicate PDF content detected";
+}
 
     $("extraction").textContent = status;
 

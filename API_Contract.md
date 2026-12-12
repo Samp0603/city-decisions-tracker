@@ -1,26 +1,32 @@
-
-# City Decisions Tracker — API Contract (Proposed)
+# City Decisions Tracker — API Contract
 
 Frontend (Sam) | Backend (Edward) | Database (Michael)
 
+Version: 1.1
+Last Updated: December 12, 2026
+Status: Revised Proposal — Pending Final Integration Approval
+
+---
+
 ## 1. Purpose and Scope
 
-This document defines the proposed API endpoints, data structures,
-accepted values, request and response formats, validation rules,
-and authentication requirements for the City Decisions Tracker.
+This API contract establishes the communication standards,
+data models, endpoints, validation rules and security
+requirements for the City Decisions Tracker.
 
-The purpose of this contract is to establish a consistent
-communication standard between the frontend, backend and
-database before integration.
+The application converts official council documents into
+searchable decision records supported by official evidence.
 
 The application supports:
 
 - Official PDF document uploads.
 - Document metadata collection.
 - PDF text extraction by page.
-- Duplicate document detection.
+- SHA-256 duplicate PDF detection.
+- Preservation of official source URLs and meeting associations.
 - Decision record creation and editing.
-- Multiple evidence sources per decision.
+- Decision summaries.
+- Multiple evidence sources per item.
 - Manual evidence entry.
 - Draft and publication management.
 - Public search and filtering.
@@ -30,167 +36,302 @@ The application supports:
 - JSON export.
 - Private reviewer authentication.
 
+---
+
 ## 2. Environment and Configuration
 
 | Configuration | Specification |
 | --- | --- |
-| Frontend (Sam) | HTML, CSS, JavaScript |
-| Backend (Edward) | Spring Boot, Java 21 |
-| Database (Michael) | PostgreSQL 17.12 |
+| Frontend | HTML, CSS, Vanilla JavaScript |
+| Backend | Spring Boot |
+| Java Version | Java 21 |
+| Build Tool | Maven |
+| Database | PostgreSQL 17.12 |
 | Database Name | city_decisions_tracker |
+| Database Port | 5432 |
 | Backend Server | http://localhost:8080 |
-| API Base URL | http://localhost:8080/api |
-| Database Server | localhost:5432 |
+| API Base URL | /api |
 | Communication | REST API |
 | Data Format | JSON |
 | File Upload | multipart/form-data |
+| PDF Processing | Apache PDFBox |
+| Duplicate Detection | SHA-256 |
 | Authentication | Spring Security, session-based |
+| CSRF Protection | Required |
 | Frontend Hosting | Spring Boot static resources |
 | Date Format | YYYY-MM-DD |
-| Maximum PDF Size | 25 MB |
+| Maximum PDF Size | 25 MiB (26,214,400 bytes) |
+
+The proposed deployment uses the same origin for the
+frontend and backend.
+
+The frontend does not connect directly to PostgreSQL.
+
+---
 
 ## 3. System Architecture
 
 Frontend — Sam
+
 - HTML
 - CSS
-- JavaScript
+- Vanilla JavaScript
 - Fetch API
 - FormData
 - JSON
+- Responsive user interface
 
 Communication: HTTP / REST API
 
 Backend — Edward
-- Spring Boot
+
 - Java 21
+- Spring Boot
+- Maven
 - Spring Security
 - REST Controllers
 - Business Logic
-- PDF Processing
-- SHA-256 Duplicate Detection
+- Apache PDFBox
+- SHA-256 Hashing
 - Spring Data JPA
+- Server-side validation
 
 Communication: JDBC
 
 Database — Michael
-- PostgreSQL
-- Meeting
-- Item
-- Document
-- Evidence
 
-The frontend communicates with the backend through REST API
-requests. The frontend does not connect directly to PostgreSQL.
+- PostgreSQL 17.12
+- Meetings
+- Items
+- Documents
+- Document Pages
+- Evidence
+- Database constraints
+- Database migrations
+
+The frontend communicates with the backend through REST
+API requests.
+
+The backend processes requests, enforces business rules
+and communicates with PostgreSQL.
+
+The database maintains persistent records and enforces
+data integrity.
+
+---
 
 ## 4. Team Responsibilities
 
 ### Sam — Frontend
 
-- Develop the document upload screen.
-- Develop the review and publish screen.
 - Develop the public search screen.
-- Develop the item detail screen.
-- Implement form validation and error handling.
-- Connect frontend functionality to the REST API.
-- Conduct first-time user and workflow testing.
+- Develop the reviewer login screen.
+- Develop the document upload screen.
+- Develop the review and publishing screen.
+- Develop the public item detail screen.
+- Implement responsive desktop and mobile layouts.
+- Implement frontend validation.
+- Implement API request handling.
+- Implement user-friendly error messages.
+- Display PDF extraction results.
+- Display duplicate PDF feedback.
+- Implement decision summary input and display.
+- Implement evidence document filtering.
+- Conduct first-time user testing.
+- Conduct frontend and workflow testing.
+- Maintain frontend documentation.
 
 ### Edward — Backend
 
-- Develop the Spring Boot application.
-- Implement REST API endpoints.
-- Implement reviewer authentication and authorization.
+- Initialize the Spring Boot application.
+- Develop REST API endpoints.
+- Implement authentication and authorization.
+- Implement CSRF protection.
 - Process uploaded PDF documents.
-- Extract PDF text by page.
+- Extract PDF text using Apache PDFBox.
 - Generate SHA-256 file hashes.
-- Implement duplicate detection.
+- Implement duplicate PDF detection.
+- Preserve document source and meeting associations.
+- Implement item and evidence management.
+- Implement decision summary processing.
 - Enforce decision status and publication rules.
+- Implement server-side validation.
 - Connect the backend to PostgreSQL.
-- Complete backend integration and staging deployment.
+- Return consistent API responses.
+- Support integration testing and staging deployment.
 
 ### Michael — Database
 
-- Develop the PostgreSQL database.
-- Create database schemas and migrations.
+- Develop the PostgreSQL database schema.
+- Create database migrations.
 - Establish entity relationships.
-- Enforce uniqueness and data constraints.
-- Develop search queries.
+- Include the DOCUMENT_PAGES table.
+- Include the decision_summary column.
+- Enforce primary and foreign key constraints.
+- Enforce mandatory NOT NULL constraints.
+- Enforce uniqueness and field length restrictions.
+- Support duplicate PDF content reuse.
+- Preserve official source URLs and meeting associations.
+- Enforce agreed evidence consistency rules.
+- Support search queries.
 - Support database integration testing.
 
-## 5. Data Model
+---
 
-### Meeting
+## 5. Data Models
 
-| Field | Type | Requirement |
-| --- | --- | --- |
-| id | Long | Backend generated |
-| city | String | Required |
-| meetingDate | Date | Required |
-| stableSourceId | String | Optional |
+JSON field names use camelCase.
 
-### Item
+Database column names use snake_case.
 
-| Field | Type | Requirement |
-| --- | --- | --- |
-| id | Long | Backend generated |
-| meetingId | Long | Required |
-| officialItemNumber | String | Required |
-| title | String | Required |
-| topic | String | Required |
-| decisionStatus | Enum | Required |
-| publicationState | Enum | Backend controlled |
-| residentGuidanceUrl | String | Optional |
+Backend-generated identifiers use positive Long values.
 
-### Document
+### 5.1 Meeting
 
-| Field | Type | Requirement |
-| --- | --- | --- |
-| id | Long | Backend generated |
-| meetingId | Long | Required |
-| officialUrl | String | Required |
-| documentType | Enum | Required |
-| fileHash | String (64 characters) | Backend generated |
-| extractionState | Enum | Backend controlled |
+| JSON Field | Database Column | Type | Required |
+| --- | --- | --- | --- |
+| id | id | Long | Generated |
+| city | city | String | Yes |
+| meetingDate | meeting_date | Date | Yes |
+| stableSourceId | stable_source_id | String | No |
 
-### Evidence
+### 5.2 Item
 
-| Field | Type | Requirement |
-| --- | --- | --- |
-| id | Long | Backend generated |
-| itemId | Long | Required |
-| documentId | Long | Required |
-| pageOrSection | String | Required |
-| excerpt | String | Required |
-| sourceType | Enum | Required |
+| JSON Field | Database Column | Type | Required |
+| --- | --- | --- | --- |
+| id | id | Long | Generated |
+| meetingId | meeting_id | Long | Yes |
+| officialItemNumber | official_item_number | String | Yes |
+| title | title | String | Yes |
+| topic | topic | String | Yes |
+| decisionStatus | decision_status | Enum | Yes |
+| publicationState | publication_state | Enum | Backend controlled |
+| decisionSummary | decision_summary | String | No |
+| residentGuidanceUrl | resident_guidance_url | String | No |
 
-### Entity Relationships
+### 5.3 Document
+
+| JSON Field | Database Column | Type | Required |
+| --- | --- | --- | --- |
+| id | id | Long | Generated |
+| meetingId | meeting_id | Long | Yes |
+| officialUrl | official_url | String | Yes |
+| documentType | document_type | Enum | Yes |
+| fileHash | file_hash | String | Backend generated |
+| extractionState | extraction_state | Enum | Backend controlled |
+
+The Document model represents the official document
+association exposed through the API.
+
+Edward and Michael may normalize shared PDF content
+into a separate database entity to support content reuse.
+
+The final database storage structure must preserve the
+document identifiers, official URLs and meeting
+associations required by the API.
+
+### 5.4 DocumentPage
+
+Database Table: document_pages
+
+| JSON Field | Database Column | Type | Required |
+| --- | --- | --- | --- |
+| id | id | Long | Generated |
+| documentId | document_id | Long | Yes |
+| pageNumber | page_number | Integer | Yes |
+| text | text | String | Yes |
+
+Constraints:
+
+- document_id must reference an existing document.
+- document_id must not be NULL.
+- page_number must not be NULL.
+- page_number must be greater than zero.
+- document_id and page_number must be unique together.
+- Extracted page text should support long text values.
+
+If the database uses a shared PDF content entity,
+Edward and Michael must coordinate how extracted pages
+are reused while maintaining the agreed API response.
+
+### 5.5 Evidence
+
+| JSON Field | Database Column | Type | Required |
+| --- | --- | --- | --- |
+| id | id | Long | Generated |
+| itemId | item_id | Long | Yes |
+| documentId | document_id | Long | Yes |
+| pageOrSection | page_or_section | String | Yes |
+| excerpt | excerpt | String | Yes |
+| sourceType | source_type | Enum | Yes |
+
+The officialUrl included in an evidence API response
+is retrieved from the associated Document record.
+
+The reviewer does not need to submit a separate
+officialUrl when adding evidence.
+
+---
+
+## 6. Entity Relationships and Constraints
 
 | Relationship | Type |
 | --- | --- |
 | Meeting to Item | One-to-many |
 | Meeting to Document | One-to-many |
+| Document to DocumentPage | One-to-many logical relationship |
 | Item to Evidence | One-to-many |
 | Document to Evidence | One-to-many |
 
-For the initial sprint, each document is associated with
-one meeting using meetingId.
+Implementation requirements:
 
-The backend should find or create the associated meeting
-when a document is uploaded.
+- Primary keys must be unique.
+- Mandatory foreign keys must use NOT NULL.
+- Every item must reference an existing meeting.
+- Every document must retain its meeting association.
+- Every evidence record must reference an existing item
+  and document.
+- Every item may contain multiple evidence records.
+- Each item must be unique within its meeting.
 
-Extracted PDF text must be stored or otherwise made available
-by page.
+Required item uniqueness constraint:
 
-Each agenda item must be unique within its meeting using
-meetingId and officialItemNumber.
+    UNIQUE (meeting_id, official_item_number)
 
-Multiple evidence records may be associated with one item.
+Required document page uniqueness constraint:
 
-## 6. Accepted Values (Enums)
+    UNIQUE (document_id, page_number)
 
-Use the exact values and capitalization listed below.
+Required page number constraint:
+
+    CHECK (page_number > 0)
+
+The database implementation must preserve official
+source relationships when duplicate PDF content is reused.
+
+A shared file hash must not prevent the same PDF content
+from being associated with different valid official
+source URLs or meetings.
+
+The exact normalized PDF content storage structure
+will be finalized by Edward and Michael.
+
+---
+
+## 7. Accepted Enum Values
+
+The frontend, backend and database must use the
+following exact enum values.
 
 ### documentType
+
+- agenda
+- staff_report
+- minutes
+- official_discussion_record
+- official_action_record
+
+### sourceType
 
 - agenda
 - staff_report
@@ -217,49 +358,135 @@ Use the exact values and capitalization listed below.
 - extracted
 - manual_required
 
-### sourceType
-
-- agenda
-- staff_report
-- minutes
-- official_discussion_record
-- official_action_record
-
 ### Default Values
 
-- decisionStatus: not_verified
-- publicationState: draft
-- extractionState: pending
+| Field | Default |
+| --- | --- |
+| decisionStatus | not_verified |
+| publicationState | draft |
+| extractionState | pending |
+| decisionSummary | null |
+| residentGuidanceUrl | null |
 
-The frontend may display user-friendly labels while
-sending the exact enum values to the backend.
+The frontend may display readable labels, such as
+"Not Verified", while sending not_verified to the API.
 
-## 7. API Endpoints
+---
 
-All endpoints below are relative to the API base URL:
+## 8. Field Lengths and Data Types
 
-http://localhost:8080/api
+| Field | Proposed Database Type | Maximum Length |
+| --- | --- | --- |
+| city | VARCHAR(100) | 100 |
+| officialItemNumber | VARCHAR(50) | 50 |
+| title | VARCHAR(500) | 500 |
+| topic | VARCHAR(100) | 100 |
+| officialUrl | VARCHAR(2048) | 2048 |
+| residentGuidanceUrl | VARCHAR(2048) | 2048 |
+| pageOrSection | VARCHAR(50) | 50 |
+| decisionSummary | VARCHAR(2000) | 2000 |
+| fileHash | CHAR(64) | 64 |
+| excerpt | TEXT | To be finalized |
+| Extracted page text | TEXT | No application limit specified |
 
-### Private Reviewer — Document Management
+The stableSourceId field length will be finalized
+with the database schema.
+
+Validation must remain consistent across the
+frontend, backend and database.
+
+Required strings must not contain only whitespace.
+
+Optional empty values should be represented as null
+where applicable.
+
+The 2000-character decisionSummary limit, nullable
+status and final database type remain proposed until
+confirmed by the team.
+
+---
+
+## 9. Decision Summary Specification
+
+JSON Field: decisionSummary
+
+Database Column: decision_summary
+
+Java Data Type: String
+
+Proposed PostgreSQL Data Type: VARCHAR(2000)
+
+Proposed Maximum Length: 2000 characters
+
+Required: No
+
+Default Value: NULL
+
+The decisionSummary field allows authorized reviewers
+to enter a concise explanation of the decision based
+on official supporting evidence.
+
+Requirements:
+
+- Editable by authorized reviewers.
+- Stored separately from decisionStatus.
+- Stored separately from evidence excerpts.
+- Must accurately reflect official evidence.
+- Must not independently determine decisionStatus.
+- Must not imply approval without qualifying evidence.
+- Displayed publicly only for published records.
+- Included in published JSON exports.
+- Displayed as plain text in the frontend.
+
+The frontend will submit null when the summary
+field is left empty.
+
+The proposed field must be supported by:
+
+- POST /api/reviewer/items
+- PUT /api/reviewer/items/{id}
+- GET /api/reviewer/items/{id}
+- GET /api/items/{id}
+- GET /api/items/export
+
+The summary may also be returned in item list
+responses if agreed upon during integration.
+
+---
+
+## 10. API Endpoint Overview
+
+All endpoint paths below are relative to /api.
+
+### Authentication
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| POST | /documents | Upload PDF document |
-| GET | /documents | Retrieve uploaded documents |
+| GET | /auth/csrf | Retrieve CSRF token |
+| POST | /auth/login | Establish reviewer session |
+| GET | /auth/session | Retrieve authentication status |
+| POST | /auth/logout | End reviewer session |
+
+### Private Reviewer — Documents
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| POST | /documents | Upload PDF |
+| GET | /documents | Retrieve documents |
 | GET | /documents/{id} | Retrieve document information |
-| GET | /documents/{id}/pages | Retrieve extracted PDF text by page |
+| GET | /documents/{id}/pages | Retrieve extracted PDF pages |
 
-### Private Reviewer — Item Management
+### Private Reviewer — Items
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| GET | /reviewer/items | Retrieve records for review |
-| POST | /reviewer/items | Create draft item |
-| GET | /reviewer/items/{id} | Retrieve individual item |
-| PUT | /reviewer/items/{id} | Update item |
-| POST | /reviewer/items/{id}/publish | Publish item |
+| GET | /reviewer/items | Retrieve reviewer records |
+| POST | /reviewer/items | Create draft |
+| GET | /reviewer/items/{id} | Retrieve individual record |
+| PUT | /reviewer/items/{id} | Update record |
+| POST | /reviewer/items/{id}/publish | Publish record |
 
-### Private Reviewer — Evidence Management
+### Private Reviewer — Evidence
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
@@ -267,50 +494,43 @@ http://localhost:8080/api
 | PUT | /reviewer/items/{id}/evidence/{evidenceId} | Update evidence |
 | DELETE | /reviewer/items/{id}/evidence/{evidenceId} | Remove evidence |
 
-### Public Endpoints
+### Public
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | GET | /items | Search published records |
 | GET | /items/{id} | Retrieve published item details |
-| GET | /items/export | Export published records as JSON |
+| GET | /items/export | Export published records |
 
-### Authentication Endpoints
-
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| POST | /auth/login | Establish reviewer session |
-| POST | /auth/logout | End reviewer session |
-| GET | /auth/session | Check authentication status |
-| GET | /auth/csrf | Retrieve CSRF token |
-
-All document and reviewer endpoints require authorized
-reviewer access.
+All document and reviewer endpoints require
+authorized reviewer access.
 
 Public endpoints must only expose published records.
 
-## 8. Document Upload
+---
+
+## 11. PDF Document Upload
 
 Endpoint:
 
-POST /api/documents
+    POST /api/documents
 
 Content-Type:
 
-multipart/form-data
+    multipart/form-data
 
 ### Request Fields
 
-| Field | Type | Requirement |
+| Field | Type | Required |
 | --- | --- | --- |
-| city | String | Required |
-| meetingDate | Date | Required |
-| officialUrl | String | Required |
-| documentType | Enum | Required |
-| file | PDF | Required |
-| stableSourceId | String | Optional |
+| city | String | Yes |
+| meetingDate | Date | Yes |
+| officialUrl | String | Yes |
+| documentType | Enum | Yes |
+| file | PDF | Yes |
+| stableSourceId | String | No |
 
-### Example FormData Values
+Example:
 
     city: Dublin
     meetingDate: 2026-12-01
@@ -318,7 +538,7 @@ multipart/form-data
     documentType: agenda
     file: agenda.pdf
 
-### Successful Upload Response — HTTP 201
+### Successful Upload — HTTP 201
 
 ```json
 {
@@ -331,7 +551,67 @@ multipart/form-data
 }
 ```
 
-### Duplicate Upload Response — HTTP 200
+### Extraction Pending — HTTP 201
+
+```json
+{
+    "success": true,
+    "documentId": 2,
+    "meetingId": 1,
+    "extractionState": "pending",
+    "duplicate": false,
+    "message": "Document uploaded. Extraction pending."
+}
+```
+
+### Extraction Failure — HTTP 201
+
+```json
+{
+    "success": true,
+    "documentId": 3,
+    "meetingId": 1,
+    "extractionState": "manual_required",
+    "duplicate": false,
+    "message": "Manual evidence entry is required."
+}
+```
+
+When extraction fails, the uploaded document must
+remain available for manual evidence entry.
+
+The backend must validate the uploaded file rather
+than relying only on its extension or browser MIME type.
+
+---
+
+## 12. Duplicate PDF Handling
+
+The backend will calculate a SHA-256 hash for the
+uploaded PDF content.
+
+Identical PDF content should not require unnecessary
+repeated storage or extraction.
+
+Requirements:
+
+- Generate a SHA-256 hash on the backend.
+- Compare the hash against stored PDF content.
+- Reuse existing PDF content where appropriate.
+- Reuse extracted text when available.
+- Preserve distinct official source URLs.
+- Preserve distinct meeting associations.
+- Prevent accidental duplicate item creation.
+- Return the documentId and meetingId associated
+  with the submitted document.
+
+The same PDF content may legitimately be referenced
+by different official URLs or meetings.
+
+A matching hash alone must not cause the backend
+to discard a valid source or meeting association.
+
+### Existing Document Association — Proposed HTTP 200
 
 ```json
 {
@@ -340,42 +620,52 @@ multipart/form-data
     "meetingId": 1,
     "extractionState": "extracted",
     "duplicate": true,
-    "message": "Existing document reused."
+    "message": "Duplicate PDF content detected."
 }
 ```
 
-The backend must detect repeated uploads using SHA-256
-and reuse existing stored content.
+### New Association Using Existing Content
 
-Repeated uploads must not create duplicate agenda items.
-
-If an identical file is submitted with conflicting meeting
-metadata, the backend should return a conflict response
-rather than silently associate it with an incorrect meeting.
-
-### Extraction Failure Response — HTTP 201
+Proposed HTTP 201:
 
 ```json
 {
     "success": true,
-    "documentId": 2,
-    "meetingId": 1,
-    "extractionState": "manual_required",
-    "duplicate": false,
-    "message": "Manual evidence entry is required."
+    "documentId": 4,
+    "meetingId": 2,
+    "extractionState": "extracted",
+    "duplicate": true,
+    "message": "Existing PDF content reused for a new document association."
 }
 ```
 
-If PDF extraction fails, the uploaded document remains
-available for manual evidence entry.
+In this example, the PDF content is reused but a
+different valid document association is retained.
 
-OCR and automated web crawling are outside the project scope.
+The duplicate field indicates matching PDF content.
+It does not necessarily indicate that the same
+Document record was returned.
 
-## 9. Document Information and PDF Extraction
+The frontend will display duplicate PDF feedback
+and use the returned documentId and meetingId.
 
-### Retrieve Uploaded Documents
+Edward and Michael must finalize:
 
-GET /api/documents
+- Shared PDF content storage structure.
+- Exact document association uniqueness rules.
+- Duplicate response status codes.
+- Handling of conflicting document metadata.
+
+The response structure above is proposed and
+must be confirmed before final integration.
+
+---
+
+## 13. Document Retrieval
+
+### Retrieve Documents
+
+    GET /api/documents
 
 Optional query parameter:
 
@@ -390,6 +680,8 @@ Example response:
         {
             "id": 1,
             "meetingId": 1,
+            "city": "Dublin",
+            "meetingDate": "2026-12-01",
             "officialUrl": "https://example.com/agenda.pdf",
             "documentType": "agenda",
             "extractionState": "extracted"
@@ -398,9 +690,13 @@ Example response:
 }
 ```
 
-### Retrieve Document Information
+City and meetingDate are included so the frontend
+can display meeting information and populate the
+reviewer meeting selection.
 
-GET /api/documents/1
+### Retrieve Individual Document
+
+    GET /api/documents/1
 
 Example response:
 
@@ -408,17 +704,38 @@ Example response:
 {
     "id": 1,
     "meetingId": 1,
+    "city": "Dublin",
+    "meetingDate": "2026-12-01",
     "officialUrl": "https://example.com/agenda.pdf",
     "documentType": "agenda",
     "extractionState": "extracted"
 }
 ```
 
-### Retrieve Extracted PDF Text
+---
 
-GET /api/documents/1/pages
+## 14. PDF Text Extraction
 
-Example response:
+Apache PDFBox will be used by the backend to
+extract text from PDF documents by page.
+
+Extracted PDF pages will be stored in PostgreSQL
+using the agreed DOCUMENT_PAGES structure.
+
+Requirements:
+
+- Page numbering begins at 1.
+- Page numbers must be positive integers.
+- Page numbers must be unique within a document.
+- Extracted text must be associated with its page.
+- Extracted pages should be returned in ascending order.
+- Extraction failures must support manual evidence entry.
+
+Endpoint:
+
+    GET /api/documents/1/pages
+
+### Successful Extraction
 
 ```json
 {
@@ -437,6 +754,16 @@ Example response:
 }
 ```
 
+### Pending Extraction
+
+```json
+{
+    "documentId": 1,
+    "extractionState": "pending",
+    "pages": []
+}
+```
+
 ### Manual Evidence Required
 
 ```json
@@ -447,33 +774,29 @@ Example response:
 }
 ```
 
-### Extraction Pending
+The frontend displays extraction status and
+allows reviewers to inspect text by page.
 
-```json
-{
-    "documentId": 1,
-    "extractionState": "pending",
-    "pages": []
-}
-```
+OCR and automated web crawling are outside
+the project scope.
 
-The frontend will display the extraction status and
-allow reviewers to inspect extracted text by page.
+---
 
-When extraction is pending, the frontend may retrieve
-the document information again to check its status.
-
-## 10. Item Creation and Updates
+## 15. Item Creation and Updates
 
 ### Create Draft Item
 
-POST /api/reviewer/items
+    POST /api/reviewer/items
 
-### Update Item
+### Update Existing Item
 
-PUT /api/reviewer/items/1
+    PUT /api/reviewer/items/1
 
-### JSON Request
+Content-Type:
+
+    application/json
+
+### Request Structure
 
 ```json
 {
@@ -482,11 +805,12 @@ PUT /api/reviewer/items/1
     "title": "Winter Storm Preparation",
     "topic": "Emergency Preparedness",
     "decisionStatus": "not_verified",
+    "decisionSummary": "The available official documents do not establish the final outcome.",
     "residentGuidanceUrl": null
 }
 ```
 
-### JSON Response
+### Response Structure
 
 ```json
 {
@@ -499,31 +823,45 @@ PUT /api/reviewer/items/1
     "topic": "Emergency Preparedness",
     "decisionStatus": "not_verified",
     "publicationState": "draft",
+    "decisionSummary": "The available official documents do not establish the final outcome.",
     "residentGuidanceUrl": null,
     "evidence": []
 }
 ```
 
-Creating an item returns HTTP 201.
+Expected status codes:
 
-Updating an item returns HTTP 200.
+- Create item: HTTP 201.
+- Update item: HTTP 200.
 
-New items must be created as drafts by default.
+Requirements:
 
-The publicationState field is controlled by the backend.
+- New items default to draft.
+- New items default to not_verified when no status
+  is supplied.
+- Duplicate item numbers within the same meeting
+  must be rejected.
+- publicationState is controlled by the backend.
+- General item updates must not publish a record.
+- Decision status must be supported by official evidence.
+- Optional decisionSummary values may be null.
+- The proposed summary limit is 2000 characters.
 
-An item cannot be published through the general update
-endpoint.
+The proposed editing workflow returns a published
+record to draft when its item information or
+evidence is modified.
 
-A proposed approach for this sprint is to return a published
-item to draft when its decision information or evidence is
-edited, requiring the reviewer to publish it again.
+The reviewer must publish the record again after
+validation.
 
-The backend must reject unsupported decision statuses.
+This editing behaviour must be confirmed during
+backend integration.
 
-## 11. Retrieve Items for Review
+---
 
-GET /api/reviewer/items
+## 16. Retrieve Reviewer Items
+
+    GET /api/reviewer/items
 
 Optional query parameters:
 
@@ -551,25 +889,37 @@ Example response:
 }
 ```
 
-### Retrieve Individual Item
+### Retrieve Individual Reviewer Item
 
-GET /api/reviewer/items/1
+    GET /api/reviewer/items/1
 
-The response must include all item information,
-meeting information, resident guidance and linked evidence.
+The response must include:
 
-Use the complete item response structure defined in
-Sections 10 and 15.
+- Item information.
+- Meeting information.
+- Decision status.
+- Publication state.
+- Decision summary.
+- Resident guidance URL.
+- Linked evidence.
 
-## 12. Evidence Management
+Use the complete item response structure defined
+in Section 15.
+
+Authorized reviewers may retrieve both draft
+and published records.
+
+---
+
+## 17. Evidence Management
 
 ### Add Evidence
 
-POST /api/reviewer/items/1/evidence
+    POST /api/reviewer/items/1/evidence
 
 ### Update Evidence
 
-PUT /api/reviewer/items/1/evidence/1
+    PUT /api/reviewer/items/1/evidence/1
 
 ### JSON Request
 
@@ -596,18 +946,19 @@ PUT /api/reviewer/items/1/evidence/1
 }
 ```
 
-Adding evidence returns HTTP 201.
+Expected status codes:
 
-Updating evidence returns HTTP 200.
+- Add evidence: HTTP 201.
+- Update evidence: HTTP 200.
 
-The officialUrl must be obtained from the associated
-Document record and included in the evidence response.
+The officialUrl must be retrieved from the
+associated Document record.
 
 ### Remove Evidence
 
-DELETE /api/reviewer/items/1/evidence/1
+    DELETE /api/reviewer/items/1/evidence/1
 
-Example response — HTTP 200:
+Expected response — HTTP 200:
 
 ```json
 {
@@ -616,75 +967,134 @@ Example response — HTTP 200:
 }
 ```
 
-Each item may contain multiple evidence records.
+Evidence requirements:
 
-Reviewers must be able to:
+- Each item may have multiple evidence records.
+- Evidence must reference an existing document.
+- Evidence must include a page or section reference.
+- Evidence must include a relevant excerpt.
+- sourceType must accurately represent the source.
+- Reviewers must be able to inspect original sources.
+- Manual evidence entry must remain available.
+- Resident guidance must remain separate from
+  decision evidence.
 
-- Add evidence.
-- Edit evidence.
-- Remove evidence.
-- Inspect excerpts against original documents.
-- Enter evidence manually when extraction fails.
-- Open official source URLs.
+Evidence changes must not leave a published item
+with an unsupported decision status.
 
-Evidence changes must not leave an unsupported
-decision status in a published record.
+The backend must revalidate affected records.
 
-Resident guidance must remain separate from
-evidence supporting a decision.
+---
 
-## 13. Decision Status Rules
+## 18. Evidence Consistency
 
-| Status | Required Supporting Evidence |
+The proposed initial implementation associates
+each evidence document with the same meeting
+as the item being reviewed.
+
+Frontend requirements:
+
+- Filter available evidence documents by meeting.
+- Display the associated official source URL.
+- Prevent invalid document selection.
+- Allow multiple evidence sources.
+- Allow manual evidence entry.
+
+Backend requirements:
+
+- Verify that itemId exists.
+- Verify that documentId exists.
+- Verify evidence ownership before update or deletion.
+- Enforce the agreed meeting consistency rule.
+- Reject invalid source relationships.
+- Revalidate decision status when evidence changes.
+
+Database requirements:
+
+- Enforce mandatory foreign keys.
+- Prevent invalid item and document references.
+- Enforce the agreed meeting consistency rule
+  through appropriate database constraints.
+
+The same-meeting restriction remains subject to
+confirmation against project requirements.
+
+If official evidence from a different meeting is
+required to verify a decision, the team must revise
+the association rules and frontend filtering.
+
+---
+
+## 19. Decision Status Rules
+
+| Status | Supporting Evidence |
 | --- | --- |
-| scheduled | Official meeting agenda |
-| recommended | Official staff report |
-| discussed | Official record of discussion |
+| scheduled | Official agenda showing the scheduled item |
+| recommended | Official staff report containing a recommendation |
+| discussed | Official record showing that discussion occurred |
 | approved | Official action record documenting approval |
-| not_verified | Outcome unknown or not confirmed |
+| not_verified | Outcome is unknown or not established |
 
-### Backend Enforcement
+### Enforcement Rules
 
-- An agenda alone cannot establish approval.
-- A staff report alone cannot establish approval.
-- Approved requires an official action record, such as
-  meeting minutes documenting the approval or vote.
-- Selecting a sourceType alone is insufficient.
-  The reviewer must verify that the evidence supports
-  the actual decision.
-- Decision status must be validated when creating,
-  updating and publishing records.
-- Evidence changes must trigger revalidation where
-  applicable.
-- The backend must reject unsupported decision statuses.
-- AI must never determine decision status or publish records.
+- An agenda alone does not establish approval.
+- A staff report alone does not establish approval.
+- Approval requires an official action record,
+  such as minutes documenting the approval or vote.
+- Selecting sourceType alone does not verify a decision.
+- Reviewers must inspect the actual evidence.
+- Decision summaries do not determine decision status.
+- Resident guidance does not establish approval.
+- The backend must enforce decision status rules.
+- Evidence modifications must trigger revalidation
+  where applicable.
 - Publication requires a human reviewer.
+- AI must not independently determine decision status.
+- AI must not automatically publish records.
 
-### Insufficient Evidence Response — HTTP 400
+### Insufficient Evidence — HTTP 400
 
 ```json
 {
     "success": false,
     "status": 400,
     "code": "INSUFFICIENT_EVIDENCE",
-    "message": "Approval requires an official action record documenting approval.",
+    "message": "Approval requires qualifying official evidence.",
     "errors": {
-        "decisionStatus": "Qualifying evidence is required."
+        "decisionStatus": "An official action record documenting approval is required."
     }
 }
 ```
 
-## 14. Publish Item
+Recommended creation workflow:
 
-POST /api/reviewer/items/1/publish
+1. Create the item as not_verified.
+2. Add official supporting evidence.
+3. Review the evidence.
+4. Update the decision status when supported.
+5. Publish the validated record.
+
+---
+
+## 20. Publish Item
+
+Endpoint:
+
+    POST /api/reviewer/items/1/publish
 
 No JSON request body is required.
 
-The backend must validate the item information,
-supporting evidence and reviewer authorization
-before publishing.
+The backend must validate:
 
-### Successful Response — HTTP 200
+- Reviewer authorization.
+- Item information.
+- Required fields.
+- Evidence relationships.
+- Decision status.
+- Supporting evidence.
+- Decision summary length, if supplied.
+
+### Successful Publication — HTTP 200
 
 ```json
 {
@@ -695,90 +1105,41 @@ before publishing.
 }
 ```
 
-If validation fails, the item must remain unpublished
-and the API must return the appropriate error response.
+If validation fails, the item must remain unpublished.
 
-A verified record may have a not_verified decision status
-when the available official evidence does not establish
-the outcome.
+A record may be published with a not_verified
+decision status when official evidence does not
+establish the outcome and the reviewer has
+verified the record's accuracy.
 
-Published does not automatically mean Approved.
+Published does not mean Approved.
 
-## 15. Public Item Details
+Publication state and decision status are
+independent fields.
 
-GET /api/items/1
+---
 
-Example response:
+## 21. Public Search
 
-```json
-{
-    "id": 1,
-    "meetingId": 1,
-    "city": "Dublin",
-    "meetingDate": "2026-12-01",
-    "officialItemNumber": "5.1",
-    "title": "Winter Storm Preparation",
-    "topic": "Emergency Preparedness",
-    "decisionStatus": "not_verified",
-    "publicationState": "published",
-    "residentGuidanceUrl": null,
-    "evidence": [
-        {
-            "id": 1,
-            "documentId": 1,
-            "officialUrl": "https://example.com/agenda.pdf",
-            "pageOrSection": "Page 3",
-            "excerpt": "Relevant excerpt from the official document.",
-            "sourceType": "agenda"
-        }
-    ]
-}
-```
+Endpoint:
 
-The public item detail screen will display:
-
-- City.
-- Meeting date.
-- Official item number.
-- Item title.
-- Topic.
-- Decision status.
-- Evidence excerpts.
-- Page or section references.
-- Official source links.
-- Separate resident guidance link, when available.
-
-Draft items must not be accessible through this endpoint.
-
-Return HTTP 404 for nonexistent or unpublished items.
-
-## 16. Public Search
-
-GET /api/items
+    GET /api/items
 
 ### Search Parameters
 
-| Parameter | Type | Purpose |
+| Parameter | Type | Required |
 | --- | --- | --- |
-| keyword | String | Search title, topic or evidence excerpt |
-| city | String | Filter by city |
-| topic | String | Filter by topic |
-| meetingDate | Date | Filter by meeting date |
-| decisionStatus | Enum | Filter by decision status |
+| keyword | String | No |
+| city | String | No |
+| topic | String | No |
+| meetingDate | Date | No |
+| decisionStatus | Enum | No |
 
-All search parameters are optional.
-
-When no filters are provided, return all published records.
-
-Keyword searches should be case-insensitive.
-
-Multiple filters should be combined using AND conditions.
-
-### Example Request
+Example request:
 
     GET /api/items?city=Dublin&decisionStatus=not_verified
 
-### Example Response
+### Response
 
 ```json
 {
@@ -798,7 +1159,7 @@ Multiple filters should be combined using AND conditions.
 }
 ```
 
-### No Results Response — HTTP 200
+### No Results — HTTP 200
 
 ```json
 {
@@ -807,28 +1168,99 @@ Multiple filters should be combined using AND conditions.
 }
 ```
 
-Draft records must never appear in public search results.
+Requirements:
 
-For the initial sprint, pagination is not required.
+- Only published records are returned.
+- All filters are optional.
+- Multiple filters use AND conditions.
+- Keyword searches are case-insensitive.
+- Keyword searches include title, topic and evidence.
+- Searching decisionSummary may be added if agreed.
+- No pagination is required for the initial sprint.
+- No filters returns all published records.
+- Draft records must never appear in public results.
 
-## 17. JSON Export
+---
 
-GET /api/items/export
+## 22. Public Item Details
+
+Endpoint:
+
+    GET /api/items/1
+
+### Response
+
+```json
+{
+    "id": 1,
+    "meetingId": 1,
+    "city": "Dublin",
+    "meetingDate": "2026-12-01",
+    "officialItemNumber": "5.1",
+    "title": "Winter Storm Preparation",
+    "topic": "Emergency Preparedness",
+    "decisionStatus": "not_verified",
+    "publicationState": "published",
+    "decisionSummary": "The available official documents do not establish the final outcome.",
+    "residentGuidanceUrl": null,
+    "evidence": [
+        {
+            "id": 1,
+            "documentId": 1,
+            "officialUrl": "https://example.com/agenda.pdf",
+            "pageOrSection": "Page 3",
+            "excerpt": "Relevant excerpt from the official document.",
+            "sourceType": "agenda"
+        }
+    ]
+}
+```
+
+The frontend displays:
+
+- Item title.
+- Official item number.
+- City.
+- Meeting date.
+- Topic.
+- Decision status.
+- Decision summary.
+- Supporting evidence.
+- Page or section references.
+- Official source links.
+- Separate resident guidance link.
+
+If decisionSummary is null, the frontend displays:
+
+    No decision summary provided.
+
+If the item does not exist or is unpublished,
+the backend must return HTTP 404.
+
+---
+
+## 23. JSON Export
+
+Endpoint:
+
+    GET /api/items/export
 
 Content-Type:
 
-application/json
+    application/json
 
-Suggested download filename:
+Suggested filename:
 
     city-decisions.json
 
-The export should accept the same optional search
-parameters as the public search endpoint.
+The export accepts the same optional filters
+as the public search endpoint.
 
-When no filters are supplied, export all published records.
+Example:
 
-### Example Export Response
+    GET /api/items/export?city=Dublin
+
+### Response
 
 ```json
 {
@@ -844,6 +1276,7 @@ When no filters are supplied, export all published records.
             "topic": "Emergency Preparedness",
             "decisionStatus": "not_verified",
             "publicationState": "published",
+            "decisionSummary": "The available official documents do not establish the final outcome.",
             "residentGuidanceUrl": null,
             "evidence": [
                 {
@@ -860,12 +1293,24 @@ When no filters are supplied, export all published records.
 }
 ```
 
-Public search and JSON export must use the same
-published-record eligibility rules.
+Requirements:
 
-Draft records must never appear in either response.
+- Export only published records.
+- Include complete published item information.
+- Include decisionSummary.
+- Include linked official evidence.
+- Include resident guidance separately.
+- Apply the same filters as public search.
+- Exclude draft records.
+- Exclude private reviewer information.
+- Exclude credentials and internal storage paths.
 
-## 18. Authentication and Security
+---
+
+## 24. Authentication and Authorization
+
+Authentication will use Spring Security with
+session-based access.
 
 ### Proposed Configuration
 
@@ -875,18 +1320,19 @@ Draft records must never appear in either response.
 | Authentication Type | Session-based |
 | Session Cookie | JSESSIONID |
 | Reviewer Role | ROLE_REVIEWER |
-| CSRF Endpoint | GET /api/auth/csrf |
-| CSRF Header | X-CSRF-TOKEN |
+| Login Endpoint | /api/auth/login |
+| Logout Endpoint | /api/auth/logout |
+| Session Endpoint | /api/auth/session |
+| CSRF Endpoint | /api/auth/csrf |
 | Fetch Credentials | same-origin |
-| Frontend Hosting | Spring Boot static resources |
 
-### Login
+### Reviewer Login
 
-POST /api/auth/login
+    POST /api/auth/login
 
-Proposed Content-Type:
+Content-Type:
 
-application/json
+    application/json
 
 Example request:
 
@@ -897,7 +1343,7 @@ Example request:
 }
 ```
 
-Example successful response — HTTP 200:
+Successful response — HTTP 200:
 
 ```json
 {
@@ -909,15 +1355,15 @@ Example successful response — HTTP 200:
 }
 ```
 
-The backend must configure Spring Security to support
-the agreed JSON login request.
+The backend must configure Spring Security to
+accept the agreed JSON login structure and
+establish a valid authenticated session.
 
-Actual credentials must not be included in frontend
-source code or committed to GitHub.
+Actual passwords must not be committed to GitHub.
 
-### Check Authentication Status
+### Check Session
 
-GET /api/auth/session
+    GET /api/auth/session
 
 Authenticated response:
 
@@ -943,7 +1389,7 @@ Unauthenticated response:
 
 ### Logout
 
-POST /api/auth/logout
+    POST /api/auth/logout
 
 Example response:
 
@@ -954,29 +1400,38 @@ Example response:
 }
 ```
 
-### Access Restrictions
+Logout must invalidate the authenticated session.
 
-Private reviewer access:
+### Private Reviewer Access
 
 - Document upload.
-- Document retrieval and extracted text.
-- Draft creation.
+- Document retrieval.
+- PDF page extraction results.
+- Item creation.
 - Item editing.
 - Evidence management.
 - Publishing.
 
-Public access:
+### Public Access
 
 - Published record search.
 - Published item details.
 - Published JSON export.
+- Reviewer login entry point.
 
-The backend must enforce authorization independently
-of frontend navigation or visibility.
+The backend must independently enforce all
+authorization requirements.
 
-## 19. CSRF Protection
+Hiding private frontend navigation does not
+replace backend security.
 
-GET /api/auth/csrf
+---
+
+## 25. CSRF Protection
+
+Endpoint:
+
+    GET /api/auth/csrf
 
 Example response:
 
@@ -988,22 +1443,25 @@ Example response:
 ```
 
 The frontend must include the CSRF token in
-state-changing requests, including:
+state-changing requests:
 
 - POST
 - PUT
 - DELETE
 
-Obtain a CSRF token before login and other protected
-state-changing requests.
+A CSRF token must be retrieved before login
+and protected modifying requests.
 
-Retrieve a fresh token after authentication changes
-when required by the Spring Security configuration.
+The frontend must retrieve a fresh token after
+authentication changes when required by
+Spring Security.
 
-### JavaScript Request Example
+Example:
 
 ```javascript
-const response = await fetch("/api/auth/csrf");
+const response = await fetch("/api/auth/csrf", {
+    credentials: "same-origin"
+});
 
 const csrf = await response.json();
 
@@ -1016,64 +1474,95 @@ await fetch("/api/reviewer/items/1/publish", {
 });
 ```
 
-## 20. Validation Requirements
+Invalid or missing required CSRF tokens must
+be rejected by the backend.
+
+---
+
+## 26. Validation Requirements
 
 | Field or Operation | Validation |
 | --- | --- |
-| city | Required, non-empty |
+| city | Required, maximum 100 characters |
 | meetingDate | Valid YYYY-MM-DD date |
-| officialUrl | Valid official HTTP or HTTPS URL |
-| documentType | Accepted enum value |
-| file | Required, valid PDF |
-| File Size | Maximum 25 MB |
+| officialUrl | Required HTTP or HTTPS URL, maximum 2048 characters |
+| documentType | Accepted enum |
+| file | Valid PDF |
+| File Size | Maximum 25 MiB |
 | meetingId | Existing meeting |
-| officialItemNumber | Required, unique within meeting |
-| title | Required, non-empty |
-| topic | Required, non-empty |
+| officialItemNumber | Required, maximum 50 characters, unique within meeting |
+| title | Required, maximum 500 characters |
+| topic | Required, maximum 100 characters |
 | decisionStatus | Accepted enum and qualifying evidence |
+| decisionSummary | Optional, proposed maximum 2000 characters |
+| residentGuidanceUrl | Optional HTTP or HTTPS URL, maximum 2048 characters |
 | documentId | Existing document |
-| pageOrSection | Required, non-empty |
+| pageNumber | Positive integer |
+| pageOrSection | Required, maximum 50 characters |
 | excerpt | Required, non-empty |
-| sourceType | Accepted value consistent with source |
-| residentGuidanceUrl | Optional official HTTP or HTTPS URL |
-| Duplicate Upload | SHA-256 detection and content reuse |
-| Publication | Authorized reviewer and valid record |
+| sourceType | Accepted enum consistent with official source |
+| Duplicate Upload | SHA-256 content detection |
+| Evidence Consistency | Valid item and document relationships |
+| Publication | Authorized reviewer and validated record |
 | Public Search | Published records only |
-| Public Item Details | Published records only |
+| Public Details | Published records only |
 | JSON Export | Published records only |
 
-The frontend should validate user inputs before submission.
+The pageOrSection field supports both page
+numbers and named sections.
 
-The backend must independently validate all requests
-and remain authoritative.
+Examples:
 
-The reviewer must inspect official source evidence
-before publishing records.
+- Page 3
+- 3
+- Section 2.1
+- Appendix A
 
-## 21. HTTP Status Codes
+The frontend may reject invalid standalone numeric
+page references such as zero, negative numbers
+or fractional page numbers.
 
-| HTTP Status | Meaning |
+Named sections must remain supported.
+
+The backend remains authoritative for validation.
+
+---
+
+## 27. HTTP Status Codes
+
+| Status | Meaning |
 | --- | --- |
 | 200 | Successful request |
-| 201 | Resource successfully created |
+| 201 | Resource created |
 | 400 | Invalid input or insufficient evidence |
-| 401 | Authentication required |
+| 401 | Authentication required or invalid login |
 | 403 | Access denied or invalid CSRF token |
 | 404 | Resource not found |
 | 409 | Data conflict or duplicate item |
-| 413 | File exceeds maximum upload size |
+| 413 | File exceeds upload limit |
 | 415 | Unsupported file type |
 | 500 | Internal server error |
 
-Repeated valid PDF uploads should return HTTP 200
-with duplicate set to true.
+Proposed duplicate PDF behaviour:
 
-Duplicate agenda item creation should return HTTP 409.
+- Existing document association: HTTP 200.
+- New document association using existing content:
+  HTTP 201.
 
-## 22. Standard Error Response
+Duplicate item creation within the same meeting
+must return HTTP 409.
 
-All unsuccessful API requests should return a
-consistent JSON error structure.
+The final duplicate PDF status code behaviour
+requires confirmation.
+
+---
+
+## 28. Standard Error Response
+
+Unsuccessful requests should return a consistent
+JSON structure.
+
+Example:
 
 ```json
 {
@@ -1087,9 +1576,6 @@ consistent JSON error structure.
 }
 ```
 
-The errors object may be empty when the error is not
-associated with a specific input field.
-
 ### Application Error Codes
 
 | HTTP Status | Error Code |
@@ -1097,7 +1583,9 @@ associated with a specific input field.
 | 400 | VALIDATION_ERROR |
 | 400 | INVALID_DECISION_STATUS |
 | 400 | INSUFFICIENT_EVIDENCE |
+| 400 | EVIDENCE_MEETING_MISMATCH |
 | 401 | AUTHENTICATION_REQUIRED |
+| 401 | INVALID_CREDENTIALS |
 | 403 | ACCESS_DENIED |
 | 403 | INVALID_CSRF_TOKEN |
 | 404 | NOT_FOUND |
@@ -1107,13 +1595,19 @@ associated with a specific input field.
 | 415 | INVALID_FILE_TYPE |
 | 500 | INTERNAL_SERVER_ERROR |
 
-The frontend will use the returned message and
-field errors to display user-friendly feedback.
+The errors object may be empty when an error
+is not associated with a particular field.
 
-## 23. Frontend Integration
+The backend must not expose stack traces,
+database credentials or sensitive internal
+information in public error responses.
 
-The frontend will use the Fetch API for communication
-with the Spring Boot backend.
+---
+
+## 29. Frontend Integration
+
+The frontend uses the Fetch API and relative
+same-origin REST endpoints.
 
 ### API Configuration
 
@@ -1121,10 +1615,30 @@ with the Spring Boot backend.
 const API_BASE_URL = "/api";
 ```
 
-Using relative API paths allows the frontend to work
-through the same Spring Boot server locally and on staging.
+### JSON Requests
 
-### PDF Upload Example
+```javascript
+const response = await fetch(
+    API_BASE_URL + "/reviewer/items",
+    {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+            "Content-Type": "application/json",
+            [csrf.headerName]: csrf.token
+        },
+        body: JSON.stringify(item)
+    }
+);
+
+const data = await response.json();
+
+if (!response.ok) {
+    throw new Error(data.message);
+}
+```
+
+### PDF Upload Requests
 
 ```javascript
 const formData = new FormData();
@@ -1148,203 +1662,356 @@ const response = await fetch(
 );
 
 const data = await response.json();
+
+if (!response.ok) {
+    throw new Error(data.message);
+}
 ```
 
-The browser will automatically set the multipart
-Content-Type and boundary when using FormData.
+The browser automatically generates the
+multipart Content-Type and boundary.
 
-Do not manually set the Content-Type header
-for FormData uploads.
+Do not manually assign the Content-Type header
+when sending FormData.
 
-### JSON Request Example
+---
 
-```javascript
-const response = await fetch(
-    API_BASE_URL + "/reviewer/items",
-    {
-        method: "POST",
-        credentials: "same-origin",
-        headers: {
-            "Content-Type": "application/json",
-            [csrf.headerName]: csrf.token
-        },
-        body: JSON.stringify(item)
-    }
-);
+## 30. Frontend Screens
 
-const data = await response.json();
-```
+### Public Search — index.html
 
-The frontend must check response.ok and handle
-unsuccessful responses appropriately.
+- Search published items.
+- Filter by keyword.
+- Filter by city.
+- Filter by topic.
+- Filter by meeting date.
+- Filter by decision status.
+- Display published results.
+- Navigate to item details.
+- Export published JSON records.
 
-## 24. Frontend Screen Integration
+### Reviewer Login — login.html
 
-### Upload Screen — Private Reviewer
+- Collect reviewer credentials.
+- Retrieve CSRF token.
+- Submit authentication request.
+- Verify reviewer session.
+- Redirect authorized reviewers.
+- Display authentication errors.
 
-- Upload PDF documents.
-- Collect city, meeting date, document type and official URL.
-- Validate form inputs.
-- Display upload results.
+### Document Upload — upload.html
+
+- Collect document metadata.
+- Upload PDF files.
+- Validate PDF size and type.
 - Display extraction status.
-- Display duplicate document feedback.
-- Provide access to the review workflow.
+- Display duplicate content feedback.
+- Display extracted pages.
+- Navigate to the review screen.
 
-### Review Screen — Private Reviewer
+### Review and Publish — review.html
 
-- Retrieve items and documents.
-- Create and edit decision records.
-- Inspect extracted PDF text.
-- Add, update and remove evidence.
-- Support manual evidence entry.
-- Display official source links.
-- Set decision status.
-- Enter separate resident guidance URLs.
+- Retrieve existing items.
+- Create draft records.
+- Edit item information.
+- Enter decision summaries.
+- Select decision status.
+- Filter available evidence documents.
+- Inspect extracted PDF pages.
+- Add, edit and remove evidence.
+- Open official documents.
+- Enter resident guidance URLs.
 - Save drafts.
-- Publish records.
-- Display validation and publication errors.
+- Publish validated records.
 
-### Search Screen — Public
+### Public Item Details — details.html
 
-- Search published decision records.
-- Apply city, topic, date and status filters.
-- Display search results.
-- Open individual decision records.
-- Export published records as JSON.
-- Display empty results and API errors.
-
-### Item Detail Screen — Public
-
-- Display meeting and item information.
+- Display published item information.
 - Display decision status.
-- Display multiple evidence sources.
-- Display page or section references.
-- Display official source URLs.
-- Display separate resident guidance.
-- Navigate back to search.
+- Display decision summary.
+- Display supporting evidence.
+- Display official source links.
+- Display resident guidance separately.
 
-## 25. Application Workflow
+---
 
-1. Reviewer authenticates.
-2. Reviewer uploads an official PDF and document metadata.
-3. Backend generates the file hash.
-4. Backend checks for duplicate content.
-5. Backend extracts PDF text by page.
-6. Document information is stored.
-7. Reviewer creates or retrieves an agenda item.
-8. Reviewer inspects the original document and evidence.
-9. Reviewer adds or edits evidence.
-10. Reviewer selects the appropriate decision status.
-11. Reviewer saves the item as a draft.
-12. Backend validates the item and qualifying evidence.
-13. Reviewer publishes the record.
-14. Published records become available in public search.
-15. Public users view decision details and official sources.
-16. Published records become available through JSON export.
+## 31. Application Workflow
 
-If extraction fails, the reviewer enters evidence manually.
+1. Reviewer opens the login page.
+2. Frontend retrieves a CSRF token.
+3. Reviewer submits valid credentials.
+4. Backend establishes the reviewer session.
+5. Reviewer uploads an official PDF.
+6. Backend validates the file.
+7. Backend calculates the SHA-256 hash.
+8. Backend checks for existing PDF content.
+9. Backend preserves the official source association.
+10. Backend extracts or reuses PDF page text.
+11. Backend returns document and meeting identifiers.
+12. Frontend displays upload and extraction results.
+13. Reviewer creates a draft item.
+14. Reviewer inspects official supporting evidence.
+15. Reviewer adds evidence records.
+16. Reviewer enters an optional decision summary.
+17. Reviewer selects the supported decision status.
+18. Reviewer saves changes.
+19. Backend validates the record.
+20. Reviewer publishes the validated item.
+21. Published records appear in public search.
+22. Residents view published item details.
+23. Residents export published JSON records.
 
-If qualifying evidence is missing, the backend
-rejects the unsupported decision status.
+Manual evidence entry remains available if
+automatic PDF extraction fails.
 
-## 26. Testing and Acceptance Criteria
+---
 
-The application must demonstrate the following:
+## 32. Testing and Acceptance Criteria
 
-- Three real Dublin agenda items from two council meetings.
-- Winter storm preparation item from the December 1 meeting.
-- Official Storm Preparedness resident guidance link.
-- Successful PDF upload and text extraction.
-- SHA-256 duplicate detection.
-- Repeated imports do not create duplicate items.
-- Manual evidence entry when extraction fails.
-- Multiple linked evidence sources.
-- Official source links are accessible.
-- An item with an unverified outcome.
-- An approved item supported by official meeting minutes.
-- Unsupported approval is rejected by the API.
-- Private reviewer endpoints are protected.
+### Frontend Testing
+
+- JavaScript files load correctly.
+- Responsive desktop and mobile layouts.
+- Navigation functions correctly.
+- Form validation works.
+- Field length restrictions work.
+- Error messages are readable.
+- First-time users can navigate the application.
+
+### Authentication Testing
+
+- Valid reviewer login succeeds.
+- Invalid credentials are rejected.
+- Unauthorized reviewer requests are rejected.
+- Invalid CSRF requests are rejected.
+- Logout invalidates the session.
+
+### Document Testing
+
+- Valid PDF upload succeeds.
+- Invalid file types are rejected.
+- Oversized files are rejected.
+- SHA-256 detects identical content.
+- Duplicate content does not require unnecessary extraction.
+- Different official URLs are preserved.
+- Different valid meeting associations are preserved.
+- Extracted pages have positive page numbers.
+- Extraction failure supports manual evidence entry.
+
+### Item and Evidence Testing
+
+- New records default to draft.
+- New records default to not_verified.
+- Duplicate item numbers within a meeting are rejected.
+- Decision summaries can be saved and retrieved.
+- Summary length validation works.
+- Multiple evidence sources can be linked.
+- Evidence can be edited and removed.
+- Official source links remain accessible.
+- Agreed meeting consistency rules are enforced.
+- Unsupported approval is rejected.
+- Published records remain valid after modifications.
+
+### Public Access Testing
+
 - Published records appear in public search.
-- Published records appear in JSON export.
+- Search filters return relevant results.
+- Published item details are accessible.
+- Decision summaries display correctly.
+- Resident guidance remains separate.
+- JSON export includes published records only.
 - Draft records are excluded from public search.
 - Draft records are excluded from JSON export.
-- Draft records cannot be accessed through public details.
+- Draft records are inaccessible through public details.
+
+### Project Acceptance Requirements
+
+- Three real Dublin council items from two meetings.
+- Winter storm preparation item from the December 1 meeting.
+- Official Storm Preparedness resident guidance link.
+- An item with an unverified outcome.
+- An approved item supported by official meeting minutes.
+- Multiple supporting evidence sources.
 - First-time user testing.
 - Complete workflow testing.
-- Automated integration tests.
+- Automated tests.
 - Working staging deployment.
 
-## 27. Two-Week Sprint
+Actual demonstration records must use verified
+official Dublin council sources.
+
+---
+
+## 33. Two-Week Sprint
 
 ### Week 1
 
-- Agree on data fields and decision status rules.
-- Establish the API contract.
-- Develop the initial frontend and backend components.
+- Establish the application architecture.
+- Agree on API fields and decision status rules.
+- Establish database relationships.
+- Create the GitHub repository.
+- Create separate feature branches.
+- Develop initial frontend screens.
+- Initialize the Spring Boot backend.
+- Establish PostgreSQL database connectivity.
 - Connect document upload to backend storage.
-- Prepare real Dublin public-source fixtures.
+- Prepare official Dublin council fixtures.
 
 ### Week 2
 
-- Complete review and publishing functionality.
-- Complete public search and item details.
+- Complete frontend and backend implementation.
+- Implement document processing.
+- Implement item and evidence management.
+- Implement decision summaries.
+- Complete reviewer authentication.
+- Complete publishing functionality.
+- Complete public search and details.
 - Complete JSON export.
-- Test decision status enforcement.
-- Conduct first-time user and workflow testing.
+- Perform integration testing.
+- Perform first-time user testing.
+- Perform complete workflow testing.
 - Deploy the application to staging.
-- Prepare final demonstration and contribution evidence.
+- Prepare the final demonstration.
 
-## 28. Project Handoff
+---
+
+## 34. Repository and Development Workflow
+
+Repository:
+
+https://github.com/Samp0603/city-decisions-tracker
+
+### Branches
+
+| Branch | Purpose |
+| --- | --- |
+| main | Shared stable City Decisions Tracker application |
+| computer-basics-recap | Preserved previous internship project |
+| feature/frontend | Sam's frontend development |
+| feature/backend | Proposed backend branch |
+| feature/database | Proposed database branch |
+
+Backend and database branch names may be adjusted
+by their respective developers.
+
+### Development Workflow
+
+1. Create a feature branch from main.
+2. Develop assigned components independently.
+3. Test changes locally.
+4. Commit changes to the feature branch.
+5. Push the feature branch to GitHub.
+6. Create a pull request.
+7. Review affected API and database changes.
+8. Complete integration testing.
+9. Merge approved changes into main.
+
+Developers must communicate changes affecting
+shared endpoints, field names, validation rules
+or response structures.
+
+Avoid direct changes to main during feature
+development.
+
+Do not force-push shared branches.
+
+---
+
+## 35. Project Handoff
 
 Required deliverables:
 
 - Shared GitHub repository.
 - README with setup and deployment instructions.
-- API_Contract.md.
-- Public-source fixtures.
+- Updated API_Contract.md.
+- Frontend source code.
+- Backend source code.
+- Database schema and migrations.
+- Official public-source fixtures.
 - Automated tests.
-- Staging link or demonstration recording.
-- Individual contribution evidence.
 - User and workflow testing evidence.
+- Staging deployment link or demonstration recording.
+- Individual contribution evidence.
 
-Required evidence must be uploaded to NexGenKlick
-for supervisor review.
+Required contribution evidence must be submitted
+through NexGenKlick for supervisor review.
 
-## 29. Project Exclusions
+---
 
-The following are outside the project scope:
+## 36. Project Exclusions
+
+The following are outside the initial project scope:
 
 - Live alerts.
 - Real resident data.
 - Chatbot functionality.
 - Automatic publication.
 - Multi-city rollout.
-- NexGenKlick integration.
+- NexGenKlick application integration.
 - Automated web crawling.
-- OCR.
+- Optical character recognition (OCR).
 
-## 30. Contract Approval
+---
 
-Status: Proposed
+## 37. Contract Approval and Outstanding Decisions
 
-This contract establishes the recommended specifications
-for frontend, backend and database integration.
+### Agreed Design Directions
 
-The proposed endpoints, field names, data types, accepted
-values, document relationships, security configuration,
-validation rules and response structures must be agreed
-upon before final integration.
+- SHA-256 duplicate PDF content detection.
+- Preservation of distinct official source URLs.
+- Preservation of meeting associations.
+- DOCUMENT_PAGES table.
+- Unique document and page number constraint.
+- Positive PDF page numbers.
+- Consistent enum values.
+- Mandatory foreign key constraints.
+- snake_case database naming.
+- camelCase JSON naming.
+- Default publication state of draft.
+- Default decision status of not_verified.
+- Consistent validation and field lengths.
+- Consistent API error structures.
+- Session-based Spring Security authentication.
+- CSRF protection.
+- Separate feature branches and pull requests.
 
-- Sam — Frontend approval: Pending
-- Edward — Backend approval: Pending
-- Michael — Database approval: Pending
+### Proposed Implementation Details
 
-Once approved, these specifications will become the
-shared development standard for the City Decisions Tracker.
+- Apache PDFBox for PDF text extraction.
+- decisionSummary field in the Item entity.
+- VARCHAR(2000) database type.
+- Optional decisionSummary with a NULL default.
+- Duplicate response behaviour for new associations.
+- Same-meeting evidence consistency restrictions.
+- Return published records to draft when edited.
+- Same-origin frontend hosting through Spring Boot.
+- Consistent 25 MiB PDF upload limit.
 
-All example IDs, agenda item numbers, URLs and evidence
-excerpts in this document are illustrative placeholders.
-Actual demonstration records must use verified official
-Dublin council documents.
+### Outstanding Confirmations
 
+- Final decisionSummary field length and nullability.
+- Final database structure for shared PDF content.
+- Document association uniqueness rules.
+- Final duplicate upload response behaviour.
+- Same-meeting evidence rule against project requirements.
+- Final Spring Security endpoint implementation.
+- Published record editing behaviour.
+- Remaining database field length restrictions.
+- Final API request and response compatibility.
 
+### Final Approval
+
+- Sam — Frontend: Pending final integration approval.
+- Edward — Backend: Pending final integration approval.
+- Michael — Database: Pending final integration approval.
+
+The team has agreed on the overall design direction.
+
+Final approval requires confirmation of the remaining
+implementation details and successful integration testing.
+
+All example IDs, item numbers, URLs, summaries and
+evidence excerpts in this document are illustrative.
+
+Actual published demonstration records must use
+verified official Dublin council documents.

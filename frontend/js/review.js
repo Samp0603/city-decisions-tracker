@@ -321,15 +321,11 @@ function displayItem(item) {
         const fields = [
 
             "meetingId",
-
             "officialItemNumber",
-
             "title",
-
             "topic",
-
             "decisionStatus",
-
+            "decisionSummary",
             "residentGuidanceUrl"
         ];
 
@@ -474,6 +470,10 @@ function payload() {
         decisionStatus:
             itemForm.elements.decisionStatus.value,
 
+        decisionSummary:
+            itemForm.elements.decisionSummary.value.trim()
+            || null,
+
         residentGuidanceUrl:
             itemForm.elements.residentGuidanceUrl.value.trim()
             || null
@@ -522,6 +522,16 @@ function validateItem(data) {
 
         throw new Error(
             "Enter a valid resident guidance URL."
+        );
+    }
+
+// Validate Decision Summary Length
+
+    if (data.decisionSummary &&
+        data.decisionSummary.length > 2000) {
+
+        throw new Error(
+            "Decision summary cannot exceed 2000 characters."
         );
     }
 }
@@ -705,6 +715,27 @@ evidenceForm.addEventListener(
         data.excerpt =
             data.excerpt.trim();
 
+// Validate Numeric Page References
+
+const pageReference = data.pageOrSection.match(
+    /^(?:page\s+)?(-?\d+(?:\.\d+)?)$/i
+);
+
+if (pageReference) {
+
+    const pageNumber = Number(pageReference[1]);
+
+    if (!Number.isSafeInteger(pageNumber) ||
+        pageNumber < 1) {
+
+        message(
+            "Page numbers must be positive whole numbers.",
+            true
+        );
+
+        return;
+    }
+}
         // Validate Evidence Information
 
         if (!data.documentId ||

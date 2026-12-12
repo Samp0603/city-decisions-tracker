@@ -7,7 +7,6 @@ async function load() {
         // Get Item ID from URL
 
         const params = new URLSearchParams(
-
             window.location.search
         );
 
@@ -22,13 +21,14 @@ async function load() {
 
         message("Loading item...");
 
+
         // Retrieve Published Item
 
         const item = await api(
-
             "/items/" +
             encodeURIComponent(id)
         );
+
 
         // Check Publication State
 
@@ -39,10 +39,12 @@ async function load() {
             );
         }
 
+
         // Display Item Title
 
         $("itemTitle").textContent =
             item.title;
+
 
         // Display Meeting and Item Information
 
@@ -58,6 +60,7 @@ async function load() {
 
         ].join(" | ");
 
+
         // Display Decision Status
 
         $("decision").replaceChildren(
@@ -65,9 +68,18 @@ async function load() {
             badge(item.decisionStatus)
         );
 
+
+        // Display Decision Summary
+
+        $("decisionSummary").textContent =
+            item.decisionSummary ||
+            "No decision summary provided.";
+
+
         // Track Unique Source URLs
 
         const sources = new Set();
+
 
         // Display Supporting Evidence
 
@@ -111,6 +123,7 @@ async function load() {
 
             $("evidence").append(row);
 
+
             // Display Unique Official Source Links
 
             if (!sources.has(evidence.officialUrl)) {
@@ -138,6 +151,7 @@ async function load() {
             }
         }
 
+
         // Handle Missing Evidence
 
         if (!item.evidence?.length) {
@@ -156,6 +170,7 @@ async function load() {
             $("evidence").append(row);
         }
 
+
         // Handle Missing Source Links
 
         if (sources.size === 0) {
@@ -168,6 +183,7 @@ async function load() {
                 )
             );
         }
+
 
         // Display Separate Resident Guidance
 
@@ -193,6 +209,7 @@ async function load() {
             );
         }
 
+
         // Display Completed Record
 
         $("detail").hidden = false;
@@ -204,6 +221,7 @@ async function load() {
         fail(error);
     }
 }
+
 
 // Load Item When Page Opens
 
