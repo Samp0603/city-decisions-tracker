@@ -1,0 +1,559 @@
+/* General Styling */
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    font-size: 16px;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background-color: #f2f6fa;
+    color: #172c43;
+    font-family: Arial, sans-serif;
+    line-height: 1.5;
+}
+
+/* Header and Navigation */
+
+header {
+    width: 100%;
+    background-color: #07365c;
+    color: white;
+    padding: 20px 4%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+header a {
+    color: white;
+    text-decoration: none;
+}
+
+.brand {
+    font-size: clamp(21px, 2vw, 28px);
+    font-weight: bold;
+}
+
+nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 24px;
+}
+
+nav a {
+    font-size: 16px;
+}
+
+nav a:hover {
+    text-decoration: underline;
+}
+
+nav button {
+    background-color: transparent;
+    border: 1px solid white;
+    padding: 8px 16px;
+}
+
+/* Main Content */
+
+main {
+    width: 94%;
+    max-width: 1800px;
+    flex: 1;
+    margin: 30px auto;
+}
+
+h1 {
+    background-color: #dceaf7;
+    border-radius: 8px;
+    padding: 18px 24px;
+    font-size: clamp(24px, 2.2vw, 34px);
+    margin: 0 0 24px;
+}
+
+h2 {
+    font-size: clamp(19px, 1.5vw, 24px);
+    color: #07365c;
+    margin: 0 0 18px;
+}
+
+/* Content Panels */
+
+.panel {
+    background-color: white;
+    border: 1px solid #c2d2e2;
+    border-radius: 8px;
+    padding: clamp(16px, 2vw, 32px);
+    margin-bottom: 24px;
+    min-width: 0;
+}
+
+/* Responsive Page Layout */
+
+.columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 24px;
+}
+
+.filters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+}
+
+/* Reviewer Login Form */
+
+.narrow {
+    width: 100%;
+    max-width: 650px;
+    margin: 30px auto;
+}
+
+/* Forms */
+
+label {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 20px;
+}
+
+input,
+select,
+textarea {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 12px;
+    margin-top: 8px;
+    border: 1px solid #aebed0;
+    border-radius: 5px;
+    background-color: white;
+    color: inherit;
+    font: inherit;
+}
+
+textarea {
+    resize: vertical;
+    min-height: 120px;
+}
+
+input[type="file"] {
+    padding: 10px;
+}
+
+/* Buttons */
+
+button,
+.button {
+    display: inline-block;
+    background-color: #075da8;
+    color: white;
+    border: 1px solid #075da8;
+    border-radius: 5px;
+    padding: 12px 20px;
+    min-height: 44px;
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+    text-decoration: none;
+    text-align: center;
+}
+
+button:hover,
+.button:hover {
+    filter: brightness(0.9);
+}
+
+.secondary {
+    background-color: white;
+    color: #075da8;
+}
+
+.green {
+    background-color: #16733b;
+    border-color: #16733b;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+/* Search and Evidence Tables */
+
+.scroll {
+    width: 100%;
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    min-width: 550px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+th,
+td {
+    padding: 16px;
+    border-bottom: 1px solid #d5e0ea;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+th {
+    background-color: #dceaf7;
+}
+
+tbody tr:hover {
+    background-color: #f2f6fa;
+}
+
+a {
+    color: #075da8;
+    overflow-wrap: anywhere;
+}
+
+/* Decision and Publication Status */
+
+.status {
+    display: inline-block;
+    background-color: #e3e9ef;
+    color: #34485c;
+    padding: 5px 12px;
+    border-radius: 15px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.status.approved,
+.status.published {
+    background-color: #d9f2df;
+    color: #16592c;
+}
+
+.status.discussed,
+.status.scheduled {
+    background-color: #d8ecfc;
+    color: #174e80;
+}
+
+.status.recommended {
+    background-color: #fff0cc;
+    color: #6e4d00;
+}
+
+.status.not_verified {
+    background-color: #e3e9ef;
+    color: #34485c;
+}
+
+.status.draft {
+    background-color: #eee1fa;
+    color: #61398a;
+}
+
+/* Feedback Messages */
+
+#message:not(:empty) {
+    background-color: #e3eef9;
+    padding: 15px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+}
+
+#message.error {
+    background-color: #fce6e6;
+    color: #8a2222;
+}
+
+.muted {
+    color: #516478;
+    font-size: 14px;
+}
+
+/* Evidence Section */
+
+fieldset {
+    border: 1px solid #c2d2e2;
+    border-radius: 6px;
+    padding: 20px;
+    margin: 20px 0 0;
+    min-width: 0;
+}
+
+legend {
+    font-weight: bold;
+}
+
+article {
+    border-bottom: 1px solid #d5e0ea;
+    padding: 16px 0;
+}
+
+article p {
+    overflow-wrap: anywhere;
+}
+
+/* Extracted PDF Text */
+
+pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 350px;
+    overflow: auto;
+    background-color: #f0f5fa;
+    padding: 16px;
+    border-radius: 5px;
+}
+
+details {
+    margin-top: 12px;
+}
+
+summary {
+    cursor: pointer;
+    font-weight: bold;
+}
+
+/* Official Sources and Resident Guidance */
+
+.sourceBox {
+    border: 1px solid #c2d2e2;
+    border-radius: 6px;
+    padding: 20px;
+    margin-top: 24px;
+}
+
+/* Footer */
+
+footer {
+    width: 100%;
+    text-align: center;
+    color: #516478;
+    padding: 24px;
+    font-size: 14px;
+}
+
+/* Accessibility */
+
+[hidden] {
+    display: none !important;
+}
+
+:focus-visible {
+    outline: 3px solid #da9a24;
+    outline-offset: 2px;
+}
+
+
+/* =========================================
+   RESPONSIVE DESIGN
+   ========================================= */
+
+
+/* Large Desktop Monitors */
+
+@media (min-width: 1600px) {
+
+    main {
+        width: 94%;
+    }
+
+    .panel {
+        padding: 36px;
+    }
+
+    .columns {
+        gap: 32px;
+    }
+
+    input,
+    select,
+    textarea {
+        padding: 14px;
+    }
+}
+
+
+/* Desktop and Smaller Laptops */
+
+@media (max-width: 1200px) {
+
+    main {
+        width: 94%;
+    }
+
+    .filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .columns {
+        gap: 18px;
+    }
+
+    nav {
+        gap: 16px;
+    }
+}
+
+
+/* Tablets */
+
+@media (max-width: 900px) {
+
+    header {
+        padding: 18px 4%;
+    }
+
+    main {
+        width: 94%;
+        margin: 20px auto;
+    }
+
+    .panel {
+        padding: 20px;
+    }
+
+    .columns {
+        gap: 16px;
+    }
+
+    th,
+    td {
+        padding: 12px;
+    }
+
+    nav {
+        gap: 14px;
+    }
+}
+
+
+/* Mobile Phones */
+
+@media (max-width: 768px) {
+
+    header {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 16px;
+        gap: 14px;
+    }
+
+    nav {
+        width: 100%;
+        gap: 14px;
+    }
+
+    nav a {
+        font-size: 14px;
+    }
+
+    main {
+        width: 94%;
+        margin: 16px auto;
+    }
+
+    h1 {
+        font-size: 24px;
+        padding: 14px;
+    }
+
+    h2 {
+        font-size: 19px;
+    }
+
+    .columns,
+    .filters {
+        grid-template-columns: 1fr;
+    }
+
+    .panel {
+        padding: 16px;
+        margin-bottom: 16px;
+    }
+
+    .actions {
+        flex-direction: column;
+    }
+
+    .actions button,
+    .actions .button {
+        width: 100%;
+    }
+
+    .narrow {
+        max-width: 100%;
+        margin: 16px auto;
+    }
+
+    .narrow button {
+        width: 100%;
+    }
+
+    fieldset {
+        padding: 12px;
+    }
+
+    input,
+    select,
+    textarea {
+        font-size: 16px;
+    }
+
+    footer {
+        padding: 16px;
+    }
+}
+
+
+/* Small Mobile Phones */
+
+@media (max-width: 480px) {
+
+    .brand {
+        font-size: 20px;
+    }
+
+    nav {
+        gap: 10px;
+    }
+
+    main {
+        width: 95%;
+    }
+
+    .panel {
+        padding: 12px;
+    }
+
+    h1 {
+        font-size: 22px;
+    }
+
+    th,
+    td {
+        padding: 10px;
+    }
+}

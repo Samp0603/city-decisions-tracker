@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>City Decisions Tracker - Item Details</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script defer src="js/api.js"></script>
+    <script defer src="js/details.js"></script>
+</head>
+
+<body>
+
+    <header>
+
+        <a class="brand" href="index.html">
+
+            <svg class="logo" width="36" height="36"
+                viewBox="0 0 48 48"
+                fill="currentColor" aria-hidden="true">
+
+                <polygon points="24,3 2,15 46,15"/>
+
+                <rect x="5" y="17" width="38" height="4"/>
+
+                <rect x="8" y="23" width="6" height="15"/>
+                <rect x="21" y="23" width="6" height="15"/>
+                <rect x="34" y="23" width="6" height="15"/>
+
+                <rect x="5" y="40" width="38" height="3"/>
+                <rect x="2" y="45" width="44" height="3"/>
+
+            </svg>
+
+            <span>City Decisions Tracker</span>
+
+        </a>
+
+        <nav>
+            <a href="index.html">Search</a>
+            <a href="upload.html" data-private hidden>Upload</a>
+            <a href="review.html" data-private hidden>Review</a>
+            <a href="login.html" id="reviewerAccess">Reviewer Login</a>
+            <button id="logout" hidden>Logout</button>
+        </nav>
+
+    </header>
+
+    <main>
+
+        <h1>Item Detail</h1>
+
+        <p id="message" role="status"></p>
+
+        <section id="detail" class="panel" hidden>
+
+            <h2 id="itemTitle" class="itemTitle"></h2>
+
+            <p id="metadata" class="muted"></p>
+
+            <section class="decisionBox">
+
+                <h2>Decision Status</h2>
+
+                <p id="decision"></p>
+
+            </section>
+
+            <h2>Evidence</h2>
+
+            <div class="scroll">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+                            <th>Source</th>
+                            <th>Page / Section</th>
+                            <th>Excerpt</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="evidence"></tbody>
+
+                </table>
+
+            </div>
+
+            <div class="columns">
+
+                <section class="sourceBox">
+
+                    <h2>Official Sources</h2>
+
+                    <ul id="sources"></ul>
+
+                </section>
+
+                <section class="sourceBox">
+
+                    <h2>Resident Guidance</h2>
+
+                    <div id="guidance"></div>
+
+                </section>
+
+            </div>
+
+        </section>
+
+        <div class="actions">
+
+            <a href="index.html" class="button secondary">
+                Back to Search
+            </a>
+
+        </div>
+
+    </main>
+
+    <footer>
+        City Decisions Tracker
+    </footer>
+
+</body>
+</html>

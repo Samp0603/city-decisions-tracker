@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>City Decisions Tracker - Reviewer Login</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script defer src="js/api.js"></script>
+    <script defer src="js/login.js"></script>
+</head>
+
+<body>
+
+    <header>
+
+        <a class="brand" href="index.html">
+
+            <svg class="logo" width="36" height="36"
+                viewBox="0 0 48 48"
+                fill="currentColor" aria-hidden="true">
+
+                <polygon points="24,3 2,15 46,15"/>
+
+                <rect x="5" y="17" width="38" height="4"/>
+
+                <rect x="8" y="23" width="6" height="15"/>
+                <rect x="21" y="23" width="6" height="15"/>
+                <rect x="34" y="23" width="6" height="15"/>
+
+                <rect x="5" y="40" width="38" height="3"/>
+                <rect x="2" y="45" width="44" height="3"/>
+
+            </svg>
+
+            <span>City Decisions Tracker</span>
+
+        </a>
+
+        <nav>
+            <a href="index.html">Search</a>
+            <a href="upload.html" data-private hidden>Upload</a>
+            <a href="review.html" data-private hidden>Review</a>
+
+            <a href="login.html" id="reviewerAccess" class="active">
+                Reviewer Login
+            </a>
+
+            <button id="logout" hidden>Logout</button>
+        </nav>
+
+    </header>
+
+    <main>
+
+        <h1>Reviewer Login</h1>
+
+        <p id="message" role="status"></p>
+
+        <form id="loginForm" class="panel narrow">
+
+            <h2>Sign In</h2>
+
+            <p class="muted">
+                Authorized reviewers only.
+            </p>
+
+            <label>
+                Username
+
+                <input type="text" name="username"
+                    autocomplete="username" required>
+            </label>
+
+            <label>
+                Password
+
+                <input type="password" name="password"
+                    autocomplete="current-password" required>
+            </label>
+
+            <div class="actions">
+
+                <button type="submit">
+                    Sign In
+                </button>
+
+            </div>
+
+        </form>
+
+    </main>
+
+    <footer>
+        City Decisions Tracker
+    </footer>
+
+</body>
+</html>

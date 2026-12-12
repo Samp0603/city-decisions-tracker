@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>City Decisions Tracker - Upload</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script defer src="js/api.js"></script>
+    <script defer src="js/upload.js"></script>
+</head>
+
+<body>
+
+    <header>
+
+        <a class="brand" href="index.html">
+
+            <svg class="logo" width="36" height="36"
+                viewBox="0 0 48 48"
+                fill="currentColor" aria-hidden="true">
+
+                <polygon points="24,3 2,15 46,15"/>
+
+                <rect x="5" y="17" width="38" height="4"/>
+
+                <rect x="8" y="23" width="6" height="15"/>
+                <rect x="21" y="23" width="6" height="15"/>
+                <rect x="34" y="23" width="6" height="15"/>
+
+                <rect x="5" y="40" width="38" height="3"/>
+                <rect x="2" y="45" width="44" height="3"/>
+
+            </svg>
+
+            <span>City Decisions Tracker</span>
+
+        </a>
+
+        <nav>
+            <a href="index.html">Search</a>
+
+            <a href="upload.html" class="active" data-private hidden>
+                Upload
+            </a>
+
+            <a href="review.html" data-private hidden>Review</a>
+            <a href="login.html" id="reviewerAccess">Reviewer Login</a>
+            <button id="logout" hidden>Logout</button>
+        </nav>
+
+    </header>
+
+    <main>
+
+        <h1>Upload Document</h1>
+
+        <p id="message" role="status"></p>
+
+        <div id="privateContent" hidden>
+
+            <div class="columns">
+
+                <form id="uploadForm" class="panel">
+
+                    <h2>Document Information</h2>
+
+                    <label>
+                        City *
+
+                        <input type="text" name="city"
+                            value="Dublin"
+                            maxlength="100" required>
+                    </label>
+
+                    <label>
+                        Meeting Date *
+
+                        <input type="date"
+                            name="meetingDate" required>
+                    </label>
+
+                    <label>
+                        Document Type *
+
+                        <select name="documentType"
+                            class="types" required>
+
+                            <option value="">
+                                Select document type
+                            </option>
+
+                        </select>
+                    </label>
+
+                    <label>
+                        Official Source URL *
+
+                        <input type="url" name="officialUrl"
+                            maxlength="2048"
+                            placeholder="https://..." required>
+                    </label>
+
+                    <label>
+                        Select PDF *
+
+                        <input type="file" name="file"
+                            accept=".pdf,application/pdf" required>
+                    </label>
+
+                    <p class="muted">
+                        Accepted file format: PDF.
+                        Maximum file size: 25 MiB.
+                    </p>
+
+                    <div class="actions">
+
+                        <button type="submit">
+                            Upload Document
+                        </button>
+
+                        <button type="reset" class="secondary">
+                            Clear
+                        </button>
+
+                    </div>
+
+                </form>
+
+                <section class="panel">
+
+                    <h2>Extraction Status</h2>
+
+                    <p id="extraction">
+                        No document uploaded.
+                    </p>
+
+                    <div class="actions">
+
+                        <button id="refresh"
+                            class="secondary" hidden>
+                            Refresh Status
+                        </button>
+
+                        <a id="reviewLink" class="button" hidden>
+                            Continue to Review
+                        </a>
+
+                    </div>
+
+                    <div id="pages"></div>
+
+                </section>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <footer>
+        City Decisions Tracker
+    </footer>
+
+</body>
+</html>

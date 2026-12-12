@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>City Decisions Tracker - Review</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script defer src="js/api.js"></script>
+    <script defer src="js/review.js"></script>
+</head>
+
+<body>
+
+    <header>
+
+        <a class="brand" href="index.html">
+
+            <svg class="logo" width="36" height="36"
+                viewBox="0 0 48 48"
+                fill="currentColor" aria-hidden="true">
+
+                <polygon points="24,3 2,15 46,15"/>
+
+                <rect x="5" y="17" width="38" height="4"/>
+
+                <rect x="8" y="23" width="6" height="15"/>
+                <rect x="21" y="23" width="6" height="15"/>
+                <rect x="34" y="23" width="6" height="15"/>
+
+                <rect x="5" y="40" width="38" height="3"/>
+                <rect x="2" y="45" width="44" height="3"/>
+
+            </svg>
+
+            <span>City Decisions Tracker</span>
+
+        </a>
+
+        <nav>
+            <a href="index.html">Search</a>
+            <a href="upload.html" data-private hidden>Upload</a>
+
+            <a href="review.html" class="active" data-private hidden>
+                Review
+            </a>
+
+            <a href="login.html" id="reviewerAccess">Reviewer Login</a>
+            <button id="logout" hidden>Logout</button>
+        </nav>
+
+    </header>
+
+    <main>
+
+        <h1>Review Item</h1>
+
+        <p id="message" role="status"></p>
+
+        <div id="privateContent" hidden>
+
+            <section class="panel">
+
+                <label>
+                    Choose Existing Record
+
+                    <select id="itemSelect">
+
+                        <option value="">
+                            New Draft
+                        </option>
+
+                    </select>
+
+                </label>
+
+                <button id="newItem" class="secondary">
+                    New Draft
+                </button>
+
+            </section>
+
+            <div class="columns">
+
+                <form id="itemForm" class="panel">
+
+                    <div class="sectionHeading">
+
+                        <h2>Item Information</h2>
+
+                        <span id="state" class="status draft">
+                            Draft
+                        </span>
+
+                    </div>
+
+                    <label>
+                        Meeting *
+
+                        <select id="meeting"
+                            name="meetingId" required>
+
+                            <option value="">
+                                Select Meeting
+                            </option>
+
+                        </select>
+                    </label>
+
+                    <label>
+                        Official Item Number *
+
+                        <input type="text"
+                            name="officialItemNumber"
+                            maxlength="50" required>
+                    </label>
+
+                    <label>
+                        Title *
+
+                        <input type="text" name="title"
+                            maxlength="500" required>
+                    </label>
+
+                    <label>
+                        Topic *
+
+                        <input type="text" name="topic"
+                            maxlength="100" required>
+                    </label>
+
+                    <label>
+                        Decision Status *
+
+                        <select name="decisionStatus"
+                            class="statuses" required>
+                        </select>
+                    </label>
+
+                    <label>
+                        Resident Guidance URL
+
+                        <input type="url"
+                            name="residentGuidanceUrl"
+                            maxlength="2048"
+                            placeholder="https://...">
+                    </label>
+
+                    <p class="muted">
+                        Create a draft as Not Verified before
+                        adding supporting evidence.
+                    </p>
+
+                    <div class="actions">
+
+                        <button type="submit" id="saveItem">
+                            Save Draft / Changes
+                        </button>
+
+                        <button type="button" id="publish"
+                            class="green" disabled>
+                            Publish
+                        </button>
+
+                    </div>
+
+                </form>
+
+                <section class="panel">
+
+                    <h2>Evidence</h2>
+
+                    <div id="evidenceList"></div>
+
+                    <form id="evidenceForm">
+
+                        <fieldset id="evidenceFields" disabled>
+
+                            <legend>Add or Edit Evidence</legend>
+
+                            <label>
+                                Source Document *
+
+                                <select name="documentId"
+                                    id="documentSelect" required>
+                                </select>
+                            </label>
+
+                            <a id="original" target="_blank"
+                                rel="noopener noreferrer" hidden>
+
+                                Open Original Source
+
+                            </a>
+
+                            <div class="actions">
+
+                                <button type="button" id="inspect"
+                                    class="secondary">
+
+                                    Inspect Extracted Pages
+
+                                </button>
+
+                            </div>
+
+                            <div id="pages"></div>
+
+                            <label>
+                                Page or Section *
+
+                                <input type="text"
+                                    name="pageOrSection"
+                                    maxlength="50" required>
+                            </label>
+
+                            <label>
+                                Excerpt *
+
+                                <textarea name="excerpt"
+                                    rows="5" required></textarea>
+                            </label>
+
+                            <label>
+                                Source Type *
+
+                                <select name="sourceType"
+                                    class="types" required>
+                                </select>
+                            </label>
+
+                            <div class="actions">
+
+                                <button type="submit" id="saveEvidence">
+                                    Add Evidence
+                                </button>
+
+                                <button type="button"
+                                    id="cancelEvidence"
+                                    class="secondary">
+                                    Clear
+                                </button>
+
+                            </div>
+
+                        </fieldset>
+
+                    </form>
+
+                </section>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <footer>
+        City Decisions Tracker
+    </footer>
+
+</body>
+</html>
