@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: city-decisions-tracker
+
+  datasource:
+    url: ${CITY_TRACKER_DB_URL}
+    username: ${CITY_TRACKER_DB_USERNAME}
+    password: ${CITY_TRACKER_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: true
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 25MB
+      max-request-size: 26MB
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
