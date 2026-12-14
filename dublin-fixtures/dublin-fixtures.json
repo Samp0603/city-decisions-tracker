@@ -1,0 +1,114 @@
+
+{
+  "dataset": "Dublin City Council Fixtures",
+  "city": "Dublin",
+  "state": "California",
+  "country": "USA",
+  "status": "draft_pending_database_integration",
+  "notes": [
+    "Official December 1 agenda and November 17 minutes have been inspected.",
+    "PDF page references and SHA-256 hashes were calculated from the uploaded files.",
+    "Decision statuses are based on the evidence recorded below.",
+    "This manifest is not executable database seed data."
+  ],
+  "meetings": [
+    {
+      "stableSourceId": "DUB-CC-2026-11-17",
+      "meetingDate": "2026-11-17",
+      "city": "Dublin",
+      "meetingUrl": "https://www.dublin.ca.gov/m/calendar/event/detail/7886",
+      "documents": [
+        {
+          "documentType": "minutes",
+          "officialUrl": "https://dublin.legistar.com/gateway.aspx?M=F&ID=bc838724-6916-4247-8af7-f6402464f0c0.pdf",
+          "fileName": "dublin-council-2026-11-17-minutes.pdf",
+          "fileHash": "358175f6ef47df5922da40a46226f1af5b3d2fdab0c5a4806a8fabb3204d6e69",
+          "pageCount": 4,
+          "fileSizeBytes": 188955,
+          "verificationStatus": "inspected"
+        }
+      ]
+    },
+    {
+      "stableSourceId": "DUB-CC-2026-12-01",
+      "meetingDate": "2026-12-01",
+      "city": "Dublin",
+      "meetingUrl": "https://www.dublin.ca.gov/m/calendar/event/detail/7876",
+      "documents": [
+        {
+          "documentType": "agenda",
+          "officialUrl": "https://dublin.legistar.com/View.ashx?M=A&ID=1441203&GUID=7DE6B6CE-26D6-4871-8356-1E2CA25BBDBF",
+          "fileName": "dublin-council-2026-12-01-agenda.pdf",
+          "fileHash": "54ebb9a54a3a2a5f3884cfe6f875cf6bbf6ca46569dbced10fd9c8408090456a",
+          "pageCount": 7,
+          "fileSizeBytes": 103177,
+          "verificationStatus": "inspected"
+        }
+      ]
+    }
+  ],
+  "items": [
+    {
+      "meetingId": "DUB-CC-2026-12-01",
+      "officialItemNumber": "8.2",
+      "title": "Winter Storm Season Preparation",
+      "decisionStatus": "not_verified",
+      "publicationState": "draft",
+      "residentGuidanceUrl": "https://dublin.ca.gov/1597",
+      "evidence": [
+        {
+          "sourceType": "agenda",
+          "officialUrl": "https://dublin.legistar.com/View.ashx?M=A&ID=1441203&GUID=7DE6B6CE-26D6-4871-8356-1E2CA25BBDBF",
+          "excerpt": "The City Council will receive a report on how the City is preparing for the 2026-27 El Niño storm season and what residents and businesses can do to prepare. STAFF RECOMMENDATION: Receive the report.",
+          "pageOrSection": "5",
+          "verification": "Verified against the December 1, 2026 official agenda. The agenda confirms the scheduled report, not the final council outcome."
+        }
+      ]
+    },
+    {
+      "meetingId": "DUB-CC-2026-11-17",
+      "officialItemNumber": "5.2",
+      "title": "Approval of City of Dublin Emergency Operations Plan",
+      "decisionStatus": "approved",
+      "publicationState": "draft",
+      "evidence": [
+        {
+          "sourceType": "minutes",
+          "officialUrl": "https://dublin.legistar.com/gateway.aspx?M=F&ID=bc838724-6916-4247-8af7-f6402464f0c0.pdf",
+          "excerpt": "Adopted Resolution No. 99-26 titled, \"Approving the City of Dublin Emergency Operations Plan.\"",
+          "pageOrSection": "2",
+          "verification": "Verified against the November 17, 2026 official minutes."
+        },
+        {
+          "sourceType": "minutes",
+          "officialUrl": "https://dublin.legistar.com/gateway.aspx?M=F&ID=bc838724-6916-4247-8af7-f6402464f0c0.pdf",
+          "excerpt": "On a motion by Councilmember McCorriston, seconded by Councilmember Qaadri, and by unanimous roll-call vote, the City Council adopted the Consent Calendar.",
+          "pageOrSection": "3",
+          "verification": "Verified against the November 17, 2026 official minutes. The unanimous vote supports the approval recorded under item 5.2."
+        }
+      ]
+    },
+    {
+      "meetingId": "DUB-CC-2026-11-17",
+      "officialItemNumber": "8.1",
+      "title": "Zoning Regulations for Data Centers",
+      "decisionStatus": "discussed",
+      "publicationState": "draft",
+      "evidence": [
+        {
+          "sourceType": "minutes",
+          "officialUrl": "https://dublin.legistar.com/gateway.aspx?M=F&ID=bc838724-6916-4247-8af7-f6402464f0c0.pdf",
+          "excerpt": "By consensus, the City Council directed Staff to bring back a 45-day moratorium on data centers while Staff does additional research on potential zoning regulation updates.",
+          "pageOrSection": "3",
+          "verification": "Verified against the November 17, 2026 official minutes. Council directed staff to bring back a proposed moratorium; the minutes do not establish that the moratorium was enacted at this meeting."
+        }
+      ]
+    }
+  ],
+  "beforeDatabaseSeed": [
+    "Confirm the shared PDF storage architecture with the backend team.",
+    "Map each document association to its stored PDF record.",
+    "Confirm the final database representation of evidence and page references.",
+    "Prepare executable seed data after database integration."
+  ]
+}
