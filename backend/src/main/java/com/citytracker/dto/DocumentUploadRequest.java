@@ -1,0 +1,38 @@
+package com.citytracker.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.time.LocalDate;
+
+@Getter
+@Setter
+@NoArgsConstructor
+public class DocumentUploadRequest {
+
+    @NotBlank(message = "City is required.")
+    @Size(max = 100, message = "City must not exceed 100 characters.")
+    private String city;
+
+    @NotNull(message = "Meeting date is required.")
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate meetingDate;
+
+    @NotBlank(message = "Official URL is required.")
+    @Size(max = 2048, message = "Official URL must not exceed 2048 characters.")
+    private String officialUrl;
+
+    @NotBlank(message = "Document type is required.")
+    private String documentType;
+
+    private String stableSourceId;
+
+    @NotNull(message = "PDF file is required.")
+    private MultipartFile file;
+}
