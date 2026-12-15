@@ -207,4 +207,36 @@ class GlobalExceptionHandlerTest {
                 body.errors().get("city")
         );
     }
+
+    @Test
+    void shouldReturn500WhenPdfStorageFails() {
+
+        PdfStorageException exception =
+                new PdfStorageException(
+                        "Internal filesystem operation failed."
+                );
+
+        ResponseEntity<ApiErrorResponse> response =
+                exceptionHandler.handlePdfStorage(exception);
+
+        assertEquals(500, response.getStatusCode().value());
+
+        ApiErrorResponse body = response.getBody();
+
+        assertNotNull(body);
+        assertFalse(body.success());
+        assertEquals(500, body.status());
+        assertEquals("INTERNAL_SERVER_ERROR", body.code());
+
+        assertEquals(
+                "Unable to complete the PDF storage operation.",
+                body.message()
+        );
+
+        assertNull(body.errors());
+
+        assertFalse(
+                body.message().contains("filesystem")
+        );
+    }
 }

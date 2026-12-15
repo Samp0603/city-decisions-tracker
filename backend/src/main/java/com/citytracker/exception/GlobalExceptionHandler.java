@@ -73,6 +73,25 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(PdfStorageException.class)
+    public ResponseEntity<ApiErrorResponse> handlePdfStorage(
+            PdfStorageException exception) {
+
+        System.getLogger(GlobalExceptionHandler.class.getName())
+                .log(
+                        System.Logger.Level.ERROR,
+                        "PDF storage operation failed.",
+                        exception
+                );
+
+        return buildResponse(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "INTERNAL_SERVER_ERROR",
+                "Unable to complete the PDF storage operation.",
+                null
+        );
+    }
+
     private ResponseEntity<ApiErrorResponse> buildResponse(
             HttpStatus status,
             String code,

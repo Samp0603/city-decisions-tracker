@@ -36,3 +36,7 @@ management:
     health:
       show-details: never
       show-components: never
+
+app:
+  storage:
+    root-directory: ${CITY_TRACKER_STORAGE_DIR:./storage}
