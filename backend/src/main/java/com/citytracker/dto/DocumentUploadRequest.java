@@ -1,5 +1,7 @@
 package com.citytracker.dto;
 
+import com.citytracker.validation.ValidDocumentType;
+import com.citytracker.validation.ValidHttpUrl;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -17,7 +19,10 @@ import java.time.LocalDate;
 public class DocumentUploadRequest {
 
     @NotBlank(message = "City is required.")
-    @Size(max = 100, message = "City must not exceed 100 characters.")
+    @Size(
+            max = 100,
+            message = "City must not exceed 100 characters."
+    )
     private String city;
 
     @NotNull(message = "Meeting date is required.")
@@ -25,10 +30,17 @@ public class DocumentUploadRequest {
     private LocalDate meetingDate;
 
     @NotBlank(message = "Official URL is required.")
-    @Size(max = 2048, message = "Official URL must not exceed 2048 characters.")
+    @Size(
+            max = 2048,
+            message = "Official URL must not exceed 2048 characters."
+    )
+    @ValidHttpUrl(
+            message = "Official URL must be a valid HTTP or HTTPS URL."
+    )
     private String officialUrl;
 
     @NotBlank(message = "Document type is required.")
+    @ValidDocumentType
     private String documentType;
 
     private String stableSourceId;
