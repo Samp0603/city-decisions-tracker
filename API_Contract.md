@@ -2,11 +2,13 @@
 
 Frontend (Sam) | Backend (Edward) | Database (Michael)
 
-Version: 1.3
+Version: 1.3.1
 Last Updated: December 17, 2026
-Status: Database V2 endpoint alignment — frontend integration proposed; live verification pending
+Status: Sprint Week 1 frontend integration implemented; coordinated live workflow verification pending
 
 ---
+
+This documentation revision records the current implementation and the next team verification step. It introduces no changes to API paths, request/response structures, or database migrations.
 
 ## 1. Purpose and Scope
 
@@ -137,7 +139,7 @@ data integrity.
 - Display PDF extraction results.
 - Display duplicate PDF feedback.
 - Implement decision summary input and display.
-- Implement evidence document filtering.
+- Implement evidence document selection and source provenance; allow relevant cross-meeting evidence.
 - Conduct first-time user testing.
 - Conduct frontend and workflow testing.
 - Maintain frontend documentation.
@@ -463,9 +465,9 @@ Database Column: decision_summary
 
 Java Data Type: String
 
-Proposed PostgreSQL Data Type: VARCHAR(2000)
+Agreed PostgreSQL Data Type: VARCHAR(2000)
 
-Proposed Maximum Length: 2000 characters
+Agreed Maximum Length: 2000 characters
 
 Required: No
 
@@ -490,7 +492,7 @@ Requirements:
 The frontend will submit null when the summary
 field is left empty.
 
-The proposed field must be supported by:
+The agreed field must be supported by the planned item APIs:
 
 - POST /api/reviewer/items
 - PUT /api/reviewer/items/{id}
@@ -932,7 +934,7 @@ Requirements:
 - General item updates must not publish a record.
 - Decision status must be supported by official evidence.
 - Optional decisionSummary values may be null.
-- The proposed summary limit is 2000 characters.
+- The agreed summary limit is 2000 characters.
 
 The proposed editing workflow returns a published
 record to draft when its item information or
@@ -1953,34 +1955,31 @@ official Dublin council sources.
 
 ## 33. Two-Week Sprint
 
-### Week 1
+### Week 1 — Upload-to-storage milestone
 
-- Establish the application architecture.
-- Agree on API fields and decision status rules.
-- Establish database relationships.
-- Create the GitHub repository.
-- Create separate feature branches.
-- Develop initial frontend screens.
-- Initialize the Spring Boot backend.
-- Establish PostgreSQL database connectivity.
-- Connect document upload to backend storage.
-- Prepare official Dublin council fixtures.
+Official scope: agree on data fields and decision status rules, wire source upload through to storage, and seed the Dublin fixtures.
 
-### Week 2
+- Agreed: API fields, decision status rules and Database V2 design.
+- Implemented: frontend reviewer login, document upload with meeting identity, duplicate feedback and extracted-page retrieval.
+- Included in Database V2: schema/migrations, PDF upload and storage APIs, reviewer authentication and V2-compatible Dublin seed SQL. Michael confirmed that the database/backend foundation is ready.
+- Frontend verification: six mocked frontend tests passed. These do not exercise real PDF storage or PostgreSQL.
 
-- Complete frontend and backend implementation.
-- Implement document processing.
-- Implement item and evidence management.
-- Implement decision summaries.
-- Complete reviewer authentication.
-- Complete publishing functionality.
-- Complete public search and details.
-- Complete JSON export.
-- Perform integration testing.
-- Perform first-time user testing.
-- Perform complete workflow testing.
-- Deploy the application to staging.
-- Prepare the final demonstration.
+**Remaining Week 1 verification:** coordinate a live frontend-to-backend-to-database test together using an agreed disposable test environment.
+
+| Team member | Assigned role in live testing |
+| --- | --- |
+| Edward — Backend | Verify Spring Boot API communication, reviewer authentication, upload and page retrieval responses. |
+| Michael — Database | Verify database persistence and the Dublin fixture/association records in the agreed test environment. |
+| Sam — Frontend | Perform PDF upload, page retrieval and duplicate feedback through the frontend and capture supporting evidence. |
+
+Use the same-origin Spring Boot setup and browser smoke-test procedure in [README.md](README.md). Firebase is a static frontend preview and is not connected to Spring Boot. After successful live verification, review the integrated changes before merging into main.
+
+### Week 2 — Complete the workflow
+
+- Add reviewer item and evidence management, decision summary handling and publication rules.
+- Implement and integrate document list/detail routes, public published search and details, and JSON export.
+- Perform first-time user and complete workflow testing, including published-only access and unsupported approval rejection.
+- Deploy the demo to staging and prepare the final demonstration.
 
 ---
 
@@ -1997,8 +1996,9 @@ https://github.com/Samp0603/city-decisions-tracker
 | main | Shared stable City Decisions Tracker application |
 | computer-basics-recap | Preserved previous internship project |
 | feature/frontend | Sam's frontend development |
-| feature/backend | Proposed backend branch |
-| feature/database | Proposed database branch |
+| feature/backend-initialization | Backend foundation |
+| feature/document-upload | Backend document upload development |
+| feature/database-completion | Database V2 and document/authentication API foundation |
 
 Backend and database branch names may be adjusted
 by their respective developers.
@@ -2064,7 +2064,7 @@ The following are outside the initial project scope:
 
 ## 37. Contract Approval and Outstanding Decisions
 
-Implementation status is based on the source of `feature/database-completion` at commit `5439ec04`; source alignment does not constitute a new end-to-end test result. The frontend integration changes do not modify the database or backend implementation.
+Implementation status reflects `feature/database-completion` at commit `5439ec04` and frontend integration on `feature/frontend` at commit `b5473f0`. Michael reported that the V2 foundation and Dublin seed were ready; six mocked frontend tests passed. Live browser verification remains pending. The frontend integration changes do not modify the database or backend implementation.
 
 ### Agreed Design Directions
 
@@ -2096,31 +2096,22 @@ Implementation status is based on the source of `feature/database-completion` at
 - CSRF protection.
 - Separate feature branches and pull requests.
 
-### Proposed Implementation Details
+### Implemented and Agreed Details
 
-- Apache PDFBox for PDF text extraction.
-- decisionSummary field in the Item entity.
-- VARCHAR(2000) database type.
-- Optional decisionSummary with a NULL default.
-- Live verification of implemented non-conflict duplicate response behavior (HTTP 200/201 and `duplicate` semantics).
-- Return published records to draft when edited.
-- Same-origin frontend hosting through Spring Boot.
-- Consistent 25 MiB PDF upload limit.
+- Apache PDFBox text extraction, SHA-256 duplicate handling and reviewer session authentication are implemented.
+- decisionSummary is agreed as optional VARCHAR(2000) with a NULL default; item APIs remain planned.
+- Same-origin local frontend hosting through Spring Boot and a 25 MiB PDF upload limit.
+- Remaining published-record editing policy: confirm whether editing returns a record to draft.
 
 ### Outstanding Confirmations
 
-- Live browser verification of reviewer authentication, CSRF, PDF upload and page retrieval on an authorized disposable database.
-- Published record editing behaviour.
-- Live verification of implemented 200/201 duplicate and 409 conflict handling.
-- Implement and integrate planned document list/detail, reviewer item/evidence/publish and public search/detail/export routes. Cross-meeting evidence selection and provenance must be verified when these APIs are available.
-- API/page integration verification that retrieval through `documentId` returns
-  shared pages without a page-row ID.
+- Week 1: coordinate live browser verification of reviewer authentication, CSRF, PDF upload, 200/201 duplicate outcomes, 409 conflict feedback and extraction/page retrieval with the team's agreed test environment. Verify actual database persistence and record supporting evidence.
+- Week 2: implement and integrate the planned document list/detail, reviewer item/evidence/publish and public search/detail/export routes. Confirm cross-meeting evidence provenance and published-record editing behavior in the full workflow.
 
 ### Final Approval
 
 Database architecture decisions are approved by Michael on 2026-12-16 and
-recorded in `docs/DATABASE_DESIGN_DECISIONS.md`. The inspected auth and document endpoints are implemented; independent browser integration verification remains pending. These contract updates do
-not authorize Database V2 implementation or database changes.
+recorded in `docs/DATABASE_DESIGN_DECISIONS.md`. The authentication and document endpoints are implemented; coordinated live browser integration verification remains pending. This documentation revision does not authorize database changes.
 
 The team has agreed on the overall design direction.
 

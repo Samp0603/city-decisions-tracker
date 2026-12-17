@@ -278,11 +278,11 @@ Published does not automatically mean Approved.
 
 ## Decision Summary
 
-The proposed decisionSummary field allows
+The agreed decisionSummary field allows
 reviewers to provide a concise explanation of
 a decision supported by official evidence.
 
-Proposed specification:
+Agreed specification:
 
 - JSON field: decisionSummary
 - Database column: decision_summary
@@ -298,19 +298,18 @@ and supporting evidence.
 Published summaries are displayed on the public
 item details page and included in JSON export.
 
-The final field length and nullability require
-team confirmation.
+The database field is agreed; item APIs are still pending implementation.
 
 ---
 
 ## PDF Processing
 
-The backend will use Apache PDFBox to extract
+The backend uses Apache PDFBox to extract
 text from uploaded PDF documents.
 
-Extracted text will be accessible by page.
+Extracted text is accessible by page through the implemented document pages endpoint.
 
-SHA-256 hashing will be used to detect identical
+SHA-256 hashing is used to detect identical
 PDF content and avoid unnecessary repeated
 extraction.
 
@@ -327,8 +326,7 @@ initial project scope.
 
 ## Authentication and Security
 
-The application uses a proposed Spring Security
-session-based authentication configuration.
+The implemented reviewer authentication uses Spring Security with session-based access and CSRF protection. Item, evidence and publishing APIs remain planned.
 
 Private reviewer functionality includes:
 
@@ -529,7 +527,7 @@ Open [http://localhost:8080/index.html](http://localhost:8080/index.html) in you
 
 Run `node --test frontend/tests/integration.test.cjs` from the repository root (Node 21+). These tests mock API responses; they do not run Spring Boot, Flyway, PostgreSQL or verify physical PDF storage.
 
-### Sprint Week 1 browser smoke test
+### Sprint Week 1 browser smoke test — pending coordinated live verification
 
 1. Sign in using the configured reviewer credentials.
 2. Upload a Dublin fixture PDF using the matching meeting identity and official document URL in `dublin-fixtures/dublin-fixtures.json`.
@@ -538,7 +536,7 @@ Run `node --test frontend/tests/integration.test.cjs` from the repository root (
 5. Re-upload the same association and bytes; confirm the document ID stays the same and `duplicate` is true. A different association with identical bytes should return 201 and a distinct document ID with `duplicate: true`.
 6. Sign out and verify private upload/pages requests require reviewer authentication. Record screenshots and any real failures. Do not expose session cookies or credentials in screenshots.
 
-The reviewer page currently supports document inspection by known document ID. Item/evidence editing, search, publication and export are not yet available on the inspected backend branch. The seed is separate from migrations: follow the team-approved V2 fixture import process; the presence of source PDFs in GitHub does not prove storage import.
+The reviewer page currently supports document inspection by known document ID. Item/evidence editing, search, publication and export are not yet available on the inspected backend branch. The V2-compatible Dublin seed is included at `backend/src/main/resources/db/seed/dublin_fixture_seed.sql` and Michael confirmed the foundation is ready. During live testing, Michael verifies the fixture records and persistence in the agreed test database; do not assume repository PDFs are already present in the demonstration environment's storage.
 
 ---
 
@@ -550,11 +548,11 @@ The reviewer page currently supports document inspection by known document ID. I
 | computer-basics-recap | Preserved previous internship project |
 | feature/frontend | Sam's frontend development |
 
-The following branch names are proposed for
-the other project components:
+Current backend/database development branches include:
 
-- feature/backend — Edward
-- feature/database — Michael
+- `feature/backend-initialization` — backend foundation
+- `feature/document-upload` — document upload development
+- `feature/database-completion` — Database V2 and document/authentication API foundation
 
 Each developer may maintain their own
 assigned feature branch.
@@ -697,39 +695,32 @@ initial project scope:
 
 ## Project Status
 
-The project is currently in development.
+### Sprint Week 1 — Implementation ready for live verification
 
-### Current Development Areas
+- Agreed data fields, decision status rules and Database V2 design are documented in the [API contract](API_Contract.md).
+- Frontend integration is implemented for reviewer authentication, PDF upload, extraction status, duplicate feedback and page retrieval.
+- Michael confirmed the database/backend foundation is ready. The V2-compatible Dublin seed SQL is included.
+- All six mocked frontend tests passed. These tests are not live database or browser-to-storage verification.
+- Integrated code is on `feature/frontend`; main remains unchanged by this frontend integration.
 
-- Frontend screen implementation.
-- Responsive application styling.
-- Reviewer login interface.
-- API contract alignment.
-- Decision summary implementation.
-- Backend initialization.
-- PostgreSQL schema development.
-- Duplicate PDF content handling.
-- Database relationship design.
-- Feature branch collaboration.
+### Remaining Sprint Week 1 task
 
-### Pending Integration
+Coordinate a time for the live end-to-end upload-to-storage test in an agreed test environment:
 
-- Final decision summary specifications.
-- Final duplicate PDF storage structure.
-- Final evidence consistency rules.
-- Backend REST API implementation.
-- Database migrations.
-- Authentication integration.
-- Complete frontend and backend integration.
-- Automated testing.
-- User and workflow testing.
-- Staging deployment.
+| Team member | Assigned role |
+| --- | --- |
+| Edward — Backend | Verify backend API communication, authentication, upload and page retrieval. |
+| Michael — Database | Verify database persistence and Dublin fixture records in the test environment. |
+| Sam — Frontend | Perform PDF upload and retrieval through the frontend and capture supporting evidence. |
 
-The API contract documents agreed design
-directions and remaining proposed specifications.
+Follow the browser smoke-test procedure above. Review the changes and merge into main after successful verification and team approval. Firebase currently hosts the static frontend preview only; use the same-origin Spring Boot setup for live integration.
 
-Full application functionality must be confirmed
-through integration testing.
+### Sprint Week 2 — Remaining development
+
+- Implement and integrate reviewer item/evidence management and publication.
+- Implement and integrate public published search, item details and JSON export.
+- Complete first-time user and end-to-end workflow testing.
+- Deploy the demo to staging and prepare final demonstration evidence.
 
 ---
 
