@@ -83,6 +83,20 @@
                     </label>
 
                     <label>
+                        Stable Source ID
+                        <input type="text" name="stableSourceId"
+                            placeholder="Official meeting identifier">
+                    </label>
+
+                    <label>
+                        Meeting Source URL
+                        <input type="url" name="meetingSourceUrl"
+                            placeholder="https://...">
+                    </label>
+
+                    <p class="muted">Enter the stable source ID or the official meeting source URL (or both). The meeting source is separate from the document URL.</p>
+
+                    <label>
                         Document Type *
 
                         <select name="documentType"
@@ -133,6 +147,8 @@
 
                     <h2>Extraction Status</h2>
 
+                    <p id="uploadIdentity" hidden></p>
+
                     <p id="extraction">
                         No document uploaded.
                     </p>
@@ -145,7 +161,7 @@
                         </button>
 
                         <a id="reviewLink" class="button" hidden>
-                            Continue to Review
+                            Inspect in Review
                         </a>
 
                     </div>

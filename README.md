@@ -435,8 +435,7 @@ The frontend uses relative same-origin API requests:
 const API_BASE_URL = "/api";
 ```
 
-The proposed integrated application will be served
-through Spring Boot rather than Live Server.
+For integrated testing, serve the frontend through Spring Boot using the command below rather than Live Server. The currently implemented APIs support reviewer authentication, PDF upload and extracted page retrieval. Document listing, item/evidence editing, publication, public search, details and export are awaiting backend controllers. The corresponding frontend views display their pending status.
 
 Node.js is not required to run the frontend.
 
@@ -506,25 +505,38 @@ and excluded from GitHub.
 
 ## Integrated Application Setup
 
-Once the frontend, backend and database are
-connected:
+Use a team-approved local PostgreSQL database and configure `CITY_TRACKER_DB_URL`, `CITY_TRACKER_DB_USERNAME`, `CITY_TRACKER_DB_PASSWORD`, `CITY_TRACKER_REVIEWER_USERNAME` and `CITY_TRACKER_REVIEWER_PASSWORD` in your terminal (never commit secrets). Optionally set `CITY_TRACKER_STORAGE_DIR` to a disposable test storage directory. Startup can apply Flyway migrations; do not point it at a shared database without approval.
 
-1. Start PostgreSQL.
-2. Apply the agreed database migrations.
-3. Configure the backend database connection.
-4. Configure Spring Security.
-5. Make the frontend files available through
-   Spring Boot static resources.
-6. Start the Spring Boot application.
-7. Open the integrated application in a browser.
+From the repository root in Windows PowerShell:
 
-Proposed application address:
+```powershell
+cd backend
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--spring.web.resources.static-locations=file:../frontend/"
+```
 
-    http://localhost:8080/
+On macOS or Linux:
 
-The final static resource configuration and
-deployment process will be confirmed during
-backend integration.
+```bash
+cd backend
+./mvnw spring-boot:run '-Dspring-boot.run.arguments=--spring.web.resources.static-locations=file:../frontend/'
+```
+
+Open [http://localhost:8080/index.html](http://localhost:8080/index.html) in your browser. Spring Boot serves the frontend files from the adjacent directory, keeping authentication cookies, CSRF and `/api` requests same-origin. This is a local development startup option, not a production packaging change.
+
+### Frontend automated checks
+
+Run `node --test frontend/tests/integration.test.cjs` from the repository root (Node 21+). These tests mock API responses; they do not run Spring Boot, Flyway, PostgreSQL or verify physical PDF storage.
+
+### Sprint Week 1 browser smoke test
+
+1. Sign in using the configured reviewer credentials.
+2. Upload a Dublin fixture PDF using the matching meeting identity and official document URL in `dublin-fixtures/dublin-fixtures.json`.
+3. In Developer Tools → Network, verify `POST /api/documents` returns 201 (new association) or 200 (existing association); record the document and meeting IDs.
+4. Inspect the extracted page text and refresh status; verify `GET /api/documents/{documentId}/pages` returns 200 with matching document ID and ordered pages. Expected counts for the Dublin minutes and agenda are 4 and 7 respectively.
+5. Re-upload the same association and bytes; confirm the document ID stays the same and `duplicate` is true. A different association with identical bytes should return 201 and a distinct document ID with `duplicate: true`.
+6. Sign out and verify private upload/pages requests require reviewer authentication. Record screenshots and any real failures. Do not expose session cookies or credentials in screenshots.
+
+The reviewer page currently supports document inspection by known document ID. Item/evidence editing, search, publication and export are not yet available on the inspected backend branch. The seed is separate from migrations: follow the team-approved V2 fixture import process; the presence of source PDFs in GitHub does not prove storage import.
 
 ---
 

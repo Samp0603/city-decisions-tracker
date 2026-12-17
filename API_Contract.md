@@ -2,9 +2,9 @@
 
 Frontend (Sam) | Backend (Edward) | Database (Michael)
 
-Version: 1.2
-Last Updated: December 16, 2026
-Status: Revised Proposal — Approved Database V2 Decisions; Integration Verification Pending
+Version: 1.3
+Last Updated: December 17, 2026
+Status: Database V2 endpoint alignment — frontend integration proposed; live verification pending
 
 ---
 
@@ -428,7 +428,8 @@ The frontend may display readable labels, such as
 | topic | VARCHAR(100) | 100 |
 | officialUrl | VARCHAR(2048) | 2048 |
 | residentGuidanceUrl | VARCHAR(2048) | 2048 |
-| meetingSourceUrl | URL column; length to be finalized | To be finalized |
+| stableSourceId | TEXT | No application limit specified |
+| meetingSourceUrl | TEXT | No application limit specified |
 | pageOrSection | VARCHAR(50) | 50 |
 | decisionSummary | VARCHAR(2000) | 2000 |
 | `pdf_contents.sha256` | CHAR(64) | 64 |
@@ -440,8 +441,7 @@ The frontend may display readable labels, such as
 `extraction_state` is also owned by `pdf_contents` and projected through
 document responses. Internal storage keys are not public fields.
 
-The `stableSourceId` and `meetingSourceUrl` field lengths will be finalized
-with the database schema.
+The V2 schema uses TEXT for both meeting identity fields; the upload DTO does not impose a length limit.
 
 Validation must remain consistent across the
 frontend, backend and database.
@@ -451,9 +451,7 @@ Required strings must not contain only whitespace.
 Optional empty values should be represented as null
 where applicable.
 
-The 2000-character decisionSummary limit, nullable
-status and final database type remain proposed until
-confirmed by the team.
+The team agreed that decisionSummary is optional, VARCHAR(2000), with NULL as the default.
 
 ---
 
@@ -509,25 +507,27 @@ responses if agreed upon during integration.
 
 All endpoint paths below are relative to /api.
 
+**Implementation snapshot (backend commit `5439ec04`):** `AuthController` implements all four authentication endpoints and `DocumentController` implements upload and page retrieval. The remaining endpoints are contract targets, not implemented routes on this branch. DTOs or database tables alone do not establish API availability.
+
 ### Authentication
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| GET | /auth/csrf | Retrieve CSRF token |
-| POST | /auth/login | Establish reviewer session |
-| GET | /auth/session | Retrieve authentication status |
-| POST | /auth/logout | End reviewer session |
+| GET | /auth/csrf | Retrieve CSRF token (implemented) |
+| POST | /auth/login | Establish reviewer session (implemented) |
+| GET | /auth/session | Retrieve authentication status (implemented) |
+| POST | /auth/logout | End reviewer session (implemented) |
 
 ### Private Reviewer — Documents
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| POST | /documents | Upload PDF |
-| GET | /documents | Retrieve documents |
-| GET | /documents/{id} | Retrieve document information |
-| GET | /documents/{id}/pages | Retrieve extracted PDF pages |
+| POST | /documents | Upload PDF (implemented) |
+| GET | /documents | Retrieve documents (planned) |
+| GET | /documents/{id} | Retrieve document information (planned) |
+| GET | /documents/{id}/pages | Retrieve extracted PDF pages (implemented) |
 
-### Private Reviewer — Items
+### Private Reviewer — Items (planned)
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
@@ -537,7 +537,7 @@ All endpoint paths below are relative to /api.
 | PUT | /reviewer/items/{id} | Update record |
 | POST | /reviewer/items/{id}/publish | Publish record |
 
-### Private Reviewer — Evidence
+### Private Reviewer — Evidence (planned)
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
@@ -545,7 +545,7 @@ All endpoint paths below are relative to /api.
 | PUT | /reviewer/items/{id}/evidence/{evidenceId} | Update evidence |
 | DELETE | /reviewer/items/{id}/evidence/{evidenceId} | Remove evidence |
 
-### Public
+### Public (planned)
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
@@ -693,17 +693,17 @@ to discard a valid source or meeting association.
 
 | Upload case | Required behavior | Contract response |
 | --- | --- | --- |
-| Same association and same PDF bytes | Reuse the existing association and `documentId`; do not create another row. | Proposed HTTP 200; `duplicate: true`. |
-| New association and PDF bytes already stored | Create a distinct association and `documentId` that points to shared content/pages. | Proposed HTTP 201; `duplicate: true`. |
-| New association and new PDF bytes | Create a distinct association and new shared PDF content. | HTTP 201; `duplicate: false`. |
-| Existing association receives different PDF bytes | Return HTTP 409. Do not overwrite content, change the association's content, or modify evidence. | Recommended `DOCUMENT_CONTENT_CONFLICT` code using the standard error response in §28. |
+| Same association and same PDF bytes | Reuse the existing association and `documentId`; do not create another row. | HTTP 200; `duplicate: true`. |
+| New association and PDF bytes already stored | Create a distinct association and `documentId` that points to shared content/pages. | HTTP 201; `duplicate: true`. |
+| New association and new PDF bytes | Create a distinct association and new shared PDF content. | HTTP 201; `duplicate: false` for previously unseen bytes. |
+| Existing association receives different PDF bytes | Return HTTP 409. Do not overwrite content, change the association's content, or modify evidence. | `DOCUMENT_CONTENT_CONFLICT` code using the standard error response in §28. |
 
 The existing association is identified by meeting, normalized official URL,
 and document type. A changed PDF at that key is an immutable-content conflict;
 it does not create a new version. A `document_versions` table and revision
 approval workflow are deferred until after the immediate end-to-end workflow.
 
-### Existing Document Association — Proposed HTTP 200
+### Existing Document Association — HTTP 200
 
 ```json
 {
@@ -718,7 +718,7 @@ approval workflow are deferred until after the immediate end-to-end workflow.
 
 ### New Association Using Existing Content
 
-Proposed HTTP 201:
+HTTP 201:
 
 ```json
 {
@@ -741,15 +741,13 @@ Document record was returned.
 The frontend will display duplicate PDF feedback
 and use the returned documentId and meetingId.
 
-The HTTP 200 and HTTP 201 response codes and `duplicate` semantics for
-non-conflict reuse remain proposed pending Edward's endpoint verification.
-The HTTP 409 changed-content behavior is approved. The conflict code proposed
-in §28 follows the existing error envelope; Edward should verify its final
-endpoint mapping during integration.
+The implementation returns 200 for an existing association and 201 for a new association. `duplicate` is true when the association, database content or verified stored bytes were reused. It does not mean that the returned document ID is necessarily an existing association. Both conflict mappings are implemented in GlobalExceptionHandler; live verification remains pending for this frontend integration.
 
 ---
 
 ## 13. Document Retrieval
+
+**Planned:** neither document-list nor document-detail GET routes are implemented at this snapshot. Use the upload response's `documentId` and the implemented `/documents/{documentId}/pages` endpoint for page inspection and status refresh. Do not request the planned detail route for refresh.
 
 ### Retrieve Documents
 
@@ -1392,10 +1390,9 @@ Requirements:
 
 ## 24. Authentication and Authorization
 
-Authentication will use Spring Security with
-session-based access.
+Authentication uses Spring Security with session-based access in the inspected implementation.
 
-### Proposed Configuration
+### Implemented Configuration
 
 | Configuration | Value |
 | --- | --- |
@@ -1438,9 +1435,7 @@ Successful response — HTTP 200:
 }
 ```
 
-The backend must configure Spring Security to
-accept the agreed JSON login structure and
-establish a valid authenticated session.
+The implemented login accepts the JSON credentials and establishes a session. Fetch a fresh CSRF token after successful login; the token is invalidated by the authentication strategy.
 
 Actual passwords must not be committed to GitHub.
 
@@ -1568,6 +1563,7 @@ be rejected by the backend.
 | --- | --- |
 | city | Required, maximum 100 characters |
 | meetingDate | Valid YYYY-MM-DD date |
+| stableSourceId / meetingSourceUrl | At least one nonblank identity value; optional URL must be absolute HTTP(S), no user-info credentials |
 | officialUrl | Required HTTP or HTTPS URL, maximum 2048 characters |
 | documentType | Accepted enum |
 | file | Valid PDF |
@@ -1577,7 +1573,7 @@ be rejected by the backend.
 | title | Required, maximum 500 characters |
 | topic | Required, maximum 100 characters |
 | decisionStatus | Accepted enum and qualifying evidence |
-| decisionSummary | Optional, proposed maximum 2000 characters |
+| decisionSummary | Optional, maximum 2000 characters |
 | residentGuidanceUrl | Optional HTTP or HTTPS URL, maximum 2048 characters |
 | documentId | Existing document |
 | pageNumber | Positive integer |
@@ -1626,17 +1622,12 @@ The backend remains authoritative for validation.
 | 415 | Unsupported file type |
 | 500 | Internal server error |
 
-PDF content reuse and replacement conflicts follow §12. The proposed HTTP 200
-and HTTP 201 responses for non-conflict reuse still require Edward's endpoint
-verification. A changed PDF for an existing association returns HTTP 409;
-§28 recommends the `DOCUMENT_CONTENT_CONFLICT` code in the standard error
-envelope.
+PDF content reuse and replacement conflicts follow §12. The implemented code returns HTTP 200 for an existing association, HTTP 201 for a new association and HTTP 409 for changed bytes at an existing association.
 
 Duplicate item creation within the same meeting
 must return HTTP 409.
 
-The final non-conflict duplicate response status and `duplicate` field
-semantics require Edward's endpoint verification.
+The item and evidence error rules remain planned until their controllers are implemented.
 
 ---
 
@@ -1666,10 +1657,8 @@ Example:
 | 400 | VALIDATION_ERROR |
 | 400 | INVALID_DECISION_STATUS |
 | 400 | INSUFFICIENT_EVIDENCE |
-| 401 | AUTHENTICATION_REQUIRED |
-| 401 | INVALID_CREDENTIALS |
-| 403 | ACCESS_DENIED |
-| 403 | INVALID_CSRF_TOKEN |
+| 401 | UNAUTHORIZED (authentication required or invalid login) |
+| 403 | FORBIDDEN (access denied or invalid CSRF token) |
 | 404 | NOT_FOUND |
 | 409 | DUPLICATE_ITEM |
 | 409 | DOCUMENT_METADATA_CONFLICT |
@@ -1683,8 +1672,7 @@ The errors object may be empty when an error
 is not associated with a particular field.
 
 When an upload attempts to replace the PDF bytes for an existing document
-association, return HTTP 409 with the standard error envelope. Recommended
-code: `DOCUMENT_CONTENT_CONFLICT`, which distinguishes immutable PDF-content
+association, the implemented handler returns HTTP 409 with the standard error envelope. Code: `DOCUMENT_CONTENT_CONFLICT`, which distinguishes immutable PDF-content
 conflicts from document metadata conflicts. Example:
 
 ```json
@@ -1710,6 +1698,10 @@ information in public error responses.
 ---
 
 ## 29. Frontend Integration
+
+For local integration, serve the existing `frontend/` directory through Spring Boot using the README startup command. Use `http://localhost:8080/index.html`, not Live Server, so relative `/api` requests, session cookies and CSRF share the same origin.
+
+Current browser workflow: sign in → upload with stableSourceId or meetingSourceUrl → display returned association IDs and duplicate/extraction status → inspect/refresh pages using the returned `documentId` → inspect in Review. Public search, details, JSON export and reviewer item/evidence/publish actions remain unavailable until the corresponding controllers are implemented. `ITEM_API_AVAILABLE` in `frontend/js/api.js` must remain false until document-list and item/evidence/public APIs are integrated and verified. No sample data is substituted for backend results.
 
 The frontend uses the Fetch API and relative
 same-origin REST endpoints.
@@ -2072,6 +2064,8 @@ The following are outside the initial project scope:
 
 ## 37. Contract Approval and Outstanding Decisions
 
+Implementation status is based on the source of `feature/database-completion` at commit `5439ec04`; source alignment does not constitute a new end-to-end test result. The frontend integration changes do not modify the database or backend implementation.
+
 ### Agreed Design Directions
 
 - Shared `pdf_contents` and canonical `pdf_content_pages` keyed by SHA-256.
@@ -2108,33 +2102,24 @@ The following are outside the initial project scope:
 - decisionSummary field in the Item entity.
 - VARCHAR(2000) database type.
 - Optional decisionSummary with a NULL default.
-- Non-conflict duplicate response behavior for same-association reuse and new
-  associations sharing content (HTTP 200/201 and `duplicate` semantics remain
-  subject to Edward's endpoint verification).
+- Live verification of implemented non-conflict duplicate response behavior (HTTP 200/201 and `duplicate` semantics).
 - Return published records to draft when edited.
 - Same-origin frontend hosting through Spring Boot.
 - Consistent 25 MiB PDF upload limit.
 
 ### Outstanding Confirmations
 
-- Final decisionSummary field length and nullability.
-- Final Spring Security endpoint implementation.
+- Live browser verification of reviewer authentication, CSRF, PDF upload and page retrieval on an authorized disposable database.
 - Published record editing behaviour.
-- Remaining database field length restrictions.
-- Edward's verification of the `MEETING_IDENTITY_CONFLICT` HTTP 409 mapping
-  when the supplied stable ID and meeting source URL identify different
-  existing meetings.
-- Edward's endpoint verification of the HTTP 409 `DOCUMENT_CONTENT_CONFLICT`
-  mapping and non-conflict duplicate response status/body.
-- Sam's frontend integration for cross-meeting evidence review and provenance.
+- Live verification of implemented 200/201 duplicate and 409 conflict handling.
+- Implement and integrate planned document list/detail, reviewer item/evidence/publish and public search/detail/export routes. Cross-meeting evidence selection and provenance must be verified when these APIs are available.
 - API/page integration verification that retrieval through `documentId` returns
   shared pages without a page-row ID.
 
 ### Final Approval
 
 Database architecture decisions are approved by Michael on 2026-12-16 and
-recorded in `docs/DATABASE_DESIGN_DECISIONS.md`. Edward's backend and Sam's
-frontend integration verification remain pending. These contract updates do
+recorded in `docs/DATABASE_DESIGN_DECISIONS.md`. The inspected auth and document endpoints are implemented; independent browser integration verification remains pending. These contract updates do
 not authorize Database V2 implementation or database changes.
 
 The team has agreed on the overall design direction.

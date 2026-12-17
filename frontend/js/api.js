@@ -2,9 +2,12 @@
 
 const API_BASE_URL = "/api";
 
+// Enable only after the corresponding backend controllers are integrated.
+const ITEM_API_AVAILABLE = false;
+
 const LOGIN_URL = "login.html";
 
-// Maximum PDF upload size (proposed 25 MiB)
+// Maximum PDF upload size (25 MiB)
 
 const MAX_PDF_SIZE = 25 * 1024 * 1024;
 
@@ -87,22 +90,13 @@ async function api(path, options = {}) {
 
         body: body,
 
-        credentials: "same-origin"
+        credentials: "same-origin",
+        cache: "no-store"
     });
 
     // Detect authentication and authorization errors
 
-    if (response.status === 401) {
-
-        csrf = null;
-
-        throw new Error(
-            "Reviewer authentication is required."
-        );
-    }
-
-    if (response.status === 403) {
-
+    if (response.status === 401 || response.status === 403) {
         csrf = null;
     }
 
@@ -119,7 +113,7 @@ async function api(path, options = {}) {
     } catch {
 
         throw new Error(
-            "The server did not return JSON. " +
+            "The server did not return JSON (HTTP " + response.status + "). " +
             "Check the backend connection or authentication."
         );
     }
@@ -141,6 +135,7 @@ async function api(path, options = {}) {
         const error = new Error(errorMessage);
 
         error.status = response.status;
+        error.code = data?.code;
 
         throw error;
     }
@@ -228,8 +223,9 @@ function safeLink(url, text) {
 
         const parsed = new URL(url);
 
-        if (parsed.protocol !== "http:" &&
-            parsed.protocol !== "https:") {
+        if ((parsed.protocol !== "http:" &&
+            parsed.protocol !== "https:") || !parsed.hostname ||
+            parsed.username || parsed.password || parsed.port === "0") {
 
             return null;
         }
@@ -325,7 +321,7 @@ async function requireReviewer() {
 
 // Retrieve and Display Extracted PDF Pages
 
-async function showPages(container, documentId) {
+async function showPages(container, documentId, onLoaded) {
 
     const requestId = Symbol();
 
@@ -349,9 +345,14 @@ async function showPages(container, documentId) {
             return;
         }
 
+        if (String(data.documentId) !== String(documentId)) {
+            throw new Error("Unexpected document ID in page response.");
+        }
+
         container.replaceChildren(
             node("p", label(data.extractionState))
         );
+        if (onLoaded) onLoaded(data);
 
         if (!data.pages?.length) {
 
@@ -360,7 +361,7 @@ async function showPages(container, documentId) {
             if (data.extractionState === "manual_required") {
 
                 text =
-                    "Extraction failed. Inspect the original " +
+                    "Page text requires manual review. Inspect the original " +
                     "document and enter evidence manually.";
             }
 
