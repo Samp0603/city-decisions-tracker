@@ -118,13 +118,8 @@ function refreshSources() {
         option("", "Select Source Document")
     );
 
-    const meetingDocuments = documents.filter(
-        function (document) {
-
-            return String(document.meetingId) ===
-                selectedMeeting();
-        }
-    );
+    // Cross-meeting sources are allowed; show provenance for reviewer verification.
+    const meetingDocuments = documents;
 
     for (const document of meetingDocuments) {
 
@@ -134,9 +129,10 @@ function refreshSources() {
 
                 document.id,
 
-                label(document.documentType) +
-                " - " +
-                document.officialUrl
+                "Meeting #" + document.meetingId + " - " +
+                (document.city ? document.city + " " : "") +
+                (document.meetingDate ? document.meetingDate + " - " : "") +
+                label(document.documentType) + " - " + document.officialUrl
             )
         );
     }
@@ -757,18 +753,9 @@ if (pageReference) {
                 String(document.id) === String(data.documentId)
         );
 
-        // Check Evidence Meeting Consistency
-
-        if (!selectedDocument ||
-            String(selectedDocument.meetingId) !==
-            selectedMeeting()) {
-
-            message(
-                "The evidence document must belong " +
-                "to the selected meeting.",
-                true
-            );
-
+        // Cross-meeting evidence is permitted; the association must exist.
+        if (!selectedDocument) {
+            message("Select an existing evidence document.", true);
             return;
         }
 
@@ -885,6 +872,23 @@ async function start() {
 
         return;
     }
+
+    if (!ITEM_API_AVAILABLE) {
+        $("documentPreview").hidden = false;
+        const input = $("previewDocumentId");
+        const retrieve = () => {
+            const id = input.valueAsNumber;
+            if (Number.isSafeInteger(id) && id > 0) showPages($("previewPages"), id);
+        };
+        $("documentPreviewForm").addEventListener("submit", event => {
+            event.preventDefault();
+            retrieve();
+        });
+        input.value = params.get("documentId") || "";
+        retrieve();
+        return;
+    }
+    $("itemWorkflow").hidden = false;
 
     await run(async function () {
 

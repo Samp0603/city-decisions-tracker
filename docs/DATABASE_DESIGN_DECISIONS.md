@@ -1,0 +1,161 @@
+# Database Design Decisions
+
+**Status:** The Database V2 architecture decisions recorded below were approved by Michael on **2026-12-16**. Approval records the architecture direction; it does not mean Database V2 is implemented or authorize database changes.
+
+## Approval register
+
+| Decision | Approval status | Approval date |
+| --- | --- | --- |
+| A. Shared PDF content and shared extracted pages | Approved | 2026-12-16 |
+| B. Evidence remains attached to document associations; cross-meeting references remain possible | Approved | 2026-12-16 |
+| C. Immutable content and duplicate/replacement behavior | Approved | 2026-12-16 |
+| D. Separate storage and extraction lifecycle; verify content-addressed storage | Approved | 2026-12-16 |
+| E. Conservative official document URL normalization for association matching | Approved | 2026-12-16 |
+| F. Preserve document-oriented API IDs and page response shape | Approved | 2026-12-16 |
+| G. Meeting identity and fallback | Approved | 2026-12-16 |
+| H. Document association uniqueness | Approved | 2026-12-16 |
+| I. Updated PDF conflict behavior and deferred versioning | Approved | 2026-12-16 |
+| J. Cross-meeting evidence at database level | Approved | 2026-12-16 |
+
+## A. Approved: shared PDF content architecture
+
+- Introduce `pdf_contents` as the record for unique PDF byte content, identified by a SHA-256 hash with a unique database constraint.
+- Store shared PDF metadata and processing state on the content record.
+- Introduce `pdf_content_pages` to store extracted page text once per unique PDF, keyed by content and page number.
+- Add `pdf_content_id` to `documents`. Keep `documents` as the meeting-specific source association.
+- Preserve existing document association IDs wherever possible. Do not replace a document row with a content row.
+- Do not duplicate extracted page text for each meeting association.
+- A matching SHA-256 identifies reusable content; it does not collapse distinct official URLs, meetings, document types or document IDs.
+- Shared physical PDF storage, extraction state and canonical extracted pages are owned by the shared content record.
+
+## B. Approved: evidence relationships
+
+- Keep `evidence.document_id` referencing `documents.id`; do not point evidence directly to `pdf_contents`.
+- Preserve the distinction between PDF content and its association with a meeting, official URL and document type.
+- Permit cross-meeting evidence at the database level. Reviewer verification remains important; coordinate API and frontend policy with Edward and Sam.
+- Do not introduce a database constraint that requires an evidence document to belong to the same meeting as its item.
+
+## C. Approved: immutable content and duplicate behavior
+
+| Situation | Approved behavior |
+| --- | --- |
+| Same meeting-specific association and same SHA-256 | Reuse the existing document association. |
+| Different association and existing SHA-256 | Create a new document association pointing to the existing PDF content. |
+| Same association but different SHA-256 | Return HTTP 409; do not silently replace the content association. |
+| Different association and different SHA-256 | Create new PDF content and a new association. |
+
+Additional approved requirements:
+
+- Never overwrite existing PDF content or silently change an existing association's `pdf_content_id`.
+- Preserve existing evidence and association relationships.
+- Use database uniqueness constraints and safe conflict recovery for concurrent uploads.
+- On a uniqueness conflict, re-read and resolve the existing record; do not blindly retry an insert or update an existing association.
+- The HTTP 409 behavior is approved. Edward must still verify the endpoint implementation and finalize the full duplicate response status/body contract for non-conflict cases.
+
+The approved association matching key uses meeting ID, normalized official URL and document type.
+
+## D. Approved: storage and extraction lifecycle
+
+- Keep physical storage state separate from extraction state.
+- Store one physical PDF using a SHA-256-derived storage key and store extracted pages once in `pdf_content_pages`.
+- Verify existing physical files by recalculating SHA-256, not by comparing file size alone.
+- A missing or corrupt physical file is not `manual_required` extraction.
+- Preserve the public extraction-state meanings already established by the API.
+- Prevent concurrent workers from processing the same content simultaneously through an appropriate claim or lease mechanism.
+- A retry or duplicate-processing attempt must not downgrade `manual_required` to `pending` without an explicitly approved retry transition.
+- Exact internal processing metadata and state-transition mechanics may be refined during implementation. The separation of storage and extraction state is approved.
+
+## E. Approved: conservative official URL normalization
+
+Preserve the original `official_url` for provenance and display. A separate normalized value/key may be used for association matching. The approved normalization policy:
+
+- Trim outer whitespace.
+- Require an absolute HTTP or HTTPS URL with a hostname; reject user-info credentials.
+- Lowercase scheme and hostname and remove the corresponding default port (`:80` for HTTP and `:443` for HTTPS).
+- Preserve path case, trailing slash, percent encoding, query order, repeated parameters, query values and fragments.
+- Do not switch HTTP to HTTPS, follow redirects to establish identity, remove query parameters, or assume tracking parameters are irrelevant.
+
+The objective is to avoid incorrectly merging distinct official document URLs. Apply these same conservative transformations when matching normalized meeting source URLs: trim outer whitespace, require an absolute HTTP/HTTPS URL with a hostname and no user-info, lowercase scheme/hostname, remove only the corresponding default port, and preserve path case, trailing slash, percent encoding, query order/values/repetition and fragments. Preserve each original URL separately for provenance.
+
+## F. Approved: API compatibility and identifiers
+
+- Preserve the existing `documentId`, `meetingId` and `officialUrl` behavior.
+- Do not expose internal `pdf_content_id` or storage keys through public responses unless separately approved.
+- Preserve the document-pages endpoint's document-specific identity and response shape.
+- Keep `DocumentPageResponse` compatible with the concrete response contract: page number and text.
+- Keep `DocumentPagesResponse` associated with the requested document ID and its public extraction state.
+- Do not preserve database page-row IDs solely for compatibility unless a real consumer is identified.
+- Record and resolve the API contract's DocumentPage `id` field inconsistency as a contract cleanup task. It is not grounds for adding a page mapping table without evidence of a consumer.
+
+## G. Approved: meeting identity and fallback
+
+**Approval status:** Approved. **Approval date:** 2026-12-16.
+
+- Primary meeting identity is `(city, stable_source_id)`.
+- If a stable source ID is unavailable, use `(city, normalized meetingSourceUrl)` as the fallback identity.
+- Meeting date is descriptive metadata, not a unique identity field.
+- Preserve the original `meetingSourceUrl` separately from a document's `officialUrl`.
+- Do not introduce a mandatory `sourceSystem` field in this implementation. Do not introduce other mandatory identity fields without approval.
+- Meeting input must provide `city` and either `stableSourceId` or the fallback `meetingSourceUrl`. `meetingDate` remains descriptive metadata.
+
+## H. Approved: document association uniqueness
+
+**Approval status:** Approved. **Approval date:** 2026-12-16.
+
+- A document association is unique by `(meeting_id, normalized official_url, document_type)`.
+- Preserve the original `official_url`; use a separate normalized matching value/key for uniqueness.
+- Apply the conservative official URL normalization rules in Decision E. Sharing PDF bytes alone does not merge associations.
+
+## I. Approved: updated PDFs and deferred versioning
+
+**Approval status:** Approved. **Approval date:** 2026-12-16.
+
+- Never silently overwrite existing PDF content or evidence.
+- If an existing association receives different PDF content, return HTTP 409 and leave its association, content and evidence unchanged.
+- Defer the `document_versions` table and revision approval workflow until after the immediate end-to-end workflow.
+
+## J. Approved: cross-meeting evidence
+
+**Approval status:** Approved. **Approval date:** 2026-12-16.
+
+- Permit cross-meeting evidence references at the database level, subject to reviewer verification.
+- Evidence continues referencing a document association, which retains its own meeting relationship.
+- API validation and frontend selection must not imply a database same-meeting restriction.
+
+## Existing implementation facts
+
+- The only migration is `V1__create_core_schema.sql`. It defines `meetings`, `documents`, `document_pages`, `items` and `evidence`.
+- V1 `documents` stores `meeting_id`, `official_url`, `document_type`, `file_hash` and `extraction_state` on each association. `file_hash` has a non-unique index; there is no association uniqueness constraint.
+- V1 `document_pages` belongs directly to a document, has unique `(document_id, page_number)`, and is cascade-deleted with its document.
+- V1 `meetings.stable_source_id` is nullable and not unique. The table does not store a meeting source URL or jurisdiction/source namespace.
+- V1 `items` is unique by `(meeting_id, official_item_number)`. Evidence has independent item and document FKs and no same-meeting constraint.
+- JPA entities mirror V1. Repositories are plain `JpaRepository` interfaces without custom lookup methods.
+- `FileHashUtil` calculates SHA-256. `PdfStorageService` stores PDFs at hash-derived keys and publishes without overwriting existing files. Its current reuse check compares size, not SHA-256.
+- `PdfTextExtractionService` extracts normalized text page by page and returns `manual_required` for unavailable, encrypted, empty or unreadable PDFs. Extracted content is not persisted by the reviewed service.
+- No document REST controller or upload/retrieval orchestration service was found. DTOs and validation/error handling exist, but repository persistence is not connected to endpoints. No HTTP 409 handler was found.
+- The API contract documents upload/retrieval behavior as proposals and leaves duplicate response details for coordination.
+- The live database was not inspected. A previous local readiness check found no PostgreSQL response; existing persisted meeting/page counts and storage state are therefore unknown.
+
+## Coordination and verification tasks
+
+The architecture decisions above are approved. The following integration work remains to be coordinated; it does not reopen those decisions:
+
+- The current upload request has `city`, `meetingDate`, `officialUrl`, `documentType`, optional `stableSourceId` and a file, but no `meetingSourceUrl`. Align the request and API contract so it accepts the approved primary identity or fallback. Do not require `sourceSystem`, jurisdiction or other unapproved identity fields.
+- Confirm compatibility for existing clients that provide a stable ID and for requests using the fallback URL. Keep `meetingSourceUrl` separate from document `officialUrl`.
+- **Edward:** verify HTTP 409 behavior and finalize duplicate-upload response statuses/bodies for other cases.
+- **Edward and Sam:** align cross-meeting evidence policy with reviewer verification, API validation and frontend selection.
+- **Edward and Sam:** resolve the DocumentPage `id` inconsistency in the API contract; do not add a page-ID mapping absent a real consumer.
+- **Edward and Michael:** confirm Dublin fixture storage import/verification and extraction seeding workflow. Do not represent source fixture PDFs as already present in application storage.
+
+## Migration risks and compatibility notes
+
+- Existing hashes are non-unique and may repeat across valid associations. A unique constraint on `documents.file_hash` would incorrectly collapse associations.
+- Existing document IDs are API identifiers and evidence FKs. Replacing rows or regenerating IDs would break references and clients.
+- Existing document pages and delete behavior are document-owned. Moving page text requires careful handling of existing rows, but current API page DTOs do not expose row IDs.
+- V1 does not store meeting source URLs or enforce meeting identity uniqueness. Migration must implement the approved city/stable-ID primary identity and city/normalized-meeting-source-URL fallback without adding a mandatory source-system field.
+- URL over-normalization can merge distinct official sources; the approved policy deliberately preserves path and query distinctions.
+- The filesystem is outside PostgreSQL. A database hash cannot prove a physical file exists or matches it. Missing/unverifiable files must remain distinguishable from verified available content.
+- Existing extraction states/pages may conflict among documents with identical hashes. Inventory and resolve those conflicts before backfill; do not select one silently.
+- V1 has no unique association key. Inspect duplicate association candidates before adding approved association uniqueness constraints.
+- Dublin seed SQL writes hash and extraction state directly to `documents` and does not seed meeting source URLs or extracted pages. It needs a reviewed content-first update during implementation.
+- Filesystem and database writes are separate resources; define recovery for orphan files and missing/corrupt storage.

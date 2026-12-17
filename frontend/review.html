@@ -61,6 +61,18 @@
         <p id="message" role="status"></p>
 
         <div id="privateContent" hidden>
+            <section id="documentPreview" class="panel" hidden>
+                <h2>Inspect Uploaded Document</h2>
+                <p>Item editing, evidence saving and publishing are awaiting backend APIs. You can inspect extracted text using a document ID from a successful upload.</p>
+                <form id="documentPreviewForm">
+                    <label>Document ID
+                        <input id="previewDocumentId" type="number" min="1" step="1" required>
+                    </label>
+                    <button type="submit">Retrieve Pages</button>
+                </form>
+                <div id="previewPages"></div>
+            </section>
+            <div id="itemWorkflow" hidden>
 
             <section class="panel">
 
@@ -271,6 +283,7 @@
 
             </div>
 
+            </div>
         </div>
 
     </main>

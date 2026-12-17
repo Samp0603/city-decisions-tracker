@@ -16,6 +16,8 @@ if (data.duplicate) {
 }
 
     $("extraction").textContent = status;
+    $("uploadIdentity").textContent = "Document #" + data.documentId + " · Meeting #" + data.meetingId;
+    $("uploadIdentity").hidden = false;
 
     $("refresh").hidden = false;
 
@@ -31,7 +33,14 @@ if (data.duplicate) {
 
         $("pages"),
 
-        data.documentId
+        data.documentId,
+        pages => {
+            if (uploaded === data) {
+                data.extractionState = pages.extractionState;
+                $("extraction").textContent = label(pages.extractionState) +
+                    (data.duplicate ? " - Duplicate PDF content detected" : "");
+            }
+        }
     );
 }
 
@@ -60,6 +69,20 @@ $("uploadForm").addEventListener(
             "officialUrl",
             formData.get("officialUrl").trim()
         );
+
+        for (const field of ["stableSourceId", "meetingSourceUrl"]) {
+            const value = String(formData.get(field) || "").trim();
+            if (value) formData.set(field, value);
+            else formData.delete(field);
+        }
+        if (!formData.has("stableSourceId") && !formData.has("meetingSourceUrl")) {
+            message("Enter a stable source ID or meeting source URL.", true);
+            return;
+        }
+        if (formData.has("meetingSourceUrl") && !safeLink(formData.get("meetingSourceUrl"), "Meeting")) {
+            message("Enter a valid official meeting source URL.", true);
+            return;
+        }
 
         // Validate City
 
@@ -119,6 +142,7 @@ $("uploadForm").addEventListener(
         clearPages($("pages"));
 
         uploaded = null;
+        $("uploadIdentity").hidden = true;
 
         $("extraction").textContent = "Uploading...";
 
@@ -135,11 +159,11 @@ $("uploadForm").addEventListener(
                 body: formData
             });
 
-            message(
-
-                result.message ||
-                "Document uploaded successfully."
-            );
+            if (result?.success !== true || !Number.isSafeInteger(result.documentId) || result.documentId < 1 ||
+                !Number.isSafeInteger(result.meetingId) || result.meetingId < 1) {
+                throw new Error("Unexpected upload response. Check the API contract.");
+            }
+            message(result.message || "Document uploaded successfully.");
 
             await displayUpload(result);
 
@@ -147,7 +171,13 @@ $("uploadForm").addEventListener(
 
             $("extraction").textContent = "Upload failed.";
 
-            fail(error);
+            if (error.code === "DOCUMENT_CONTENT_CONFLICT") {
+                message("This official document association already has different PDF content. Existing evidence and PDF are unchanged.", true);
+            } else if (error.code === "MEETING_IDENTITY_CONFLICT") {
+                message("The meeting ID and source URL conflict. Verify both before retrying.", true);
+            } else {
+                fail(error);
+            }
 
         } finally {
 
@@ -173,23 +203,7 @@ $("refresh").addEventListener(
 
         try {
 
-            const data = await api(
-
-                "/documents/" +
-                encodeURIComponent(previousUpload.documentId)
-            );
-
-            if (uploaded !== previousUpload) {
-
-                return;
-            }
-
-            await displayUpload({
-
-                ...previousUpload,
-
-                extractionState: data.extractionState
-            });
+            await displayUpload(previousUpload);
 
         } catch (error) {
 
@@ -212,6 +226,7 @@ $("uploadForm").addEventListener(
     function () {
 
         uploaded = null;
+        $("uploadIdentity").hidden = true;
 
         $("extraction").textContent =
             "No document uploaded.";

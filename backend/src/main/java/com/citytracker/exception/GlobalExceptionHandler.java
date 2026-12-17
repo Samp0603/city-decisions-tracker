@@ -1,0 +1,145 @@
+package com.citytracker.exception;
+
+import com.citytracker.dto.ApiErrorResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.BindException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(InvalidPdfException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidPdf(
+            InvalidPdfException exception) {
+
+        return buildResponse(
+                HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                "INVALID_FILE_TYPE",
+                exception.getMessage(),
+                null
+        );
+    }
+
+    @ExceptionHandler(FileTooLargeException.class)
+    public ResponseEntity<ApiErrorResponse> handleFileTooLarge(
+            FileTooLargeException exception) {
+
+        return buildResponse(
+                HttpStatus.valueOf(413),
+                "FILE_TOO_LARGE",
+                "PDF file must not exceed 25 MiB.",
+                null
+        );
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiErrorResponse> handleMaxUploadSize(
+            MaxUploadSizeExceededException exception) {
+
+        return buildResponse(
+                HttpStatus.valueOf(413),
+                "FILE_TOO_LARGE",
+                "The upload exceeds the permitted size.",
+                null
+        );
+    }
+
+    @ExceptionHandler(BindException.class)
+    public ResponseEntity<ApiErrorResponse> handleValidation(
+            BindException exception) {
+
+        Map<String, String> errors = new LinkedHashMap<>();
+
+        exception.getBindingResult()
+                .getFieldErrors()
+                .forEach(error -> errors.putIfAbsent(
+                        error.getField(),
+                        error.isBindingFailure()
+                                ? "Invalid value."
+                                : error.getDefaultMessage()
+                ));
+
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                "VALIDATION_ERROR",
+                "Please correct the required fields.",
+                errors
+        );
+    }
+
+    @ExceptionHandler(PdfStorageException.class)
+    public ResponseEntity<ApiErrorResponse> handlePdfStorage(
+            PdfStorageException exception) {
+
+        System.getLogger(GlobalExceptionHandler.class.getName())
+                .log(
+                        System.Logger.Level.ERROR,
+                        "PDF storage operation failed.",
+                        exception
+                );
+
+        return buildResponse(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "INTERNAL_SERVER_ERROR",
+                "Unable to complete the PDF storage operation.",
+                null
+        );
+    }
+
+    @ExceptionHandler(MeetingIdentityConflictException.class)
+    public ResponseEntity<ApiErrorResponse> handleMeetingIdentityConflict(
+            MeetingIdentityConflictException exception) {
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                "MEETING_IDENTITY_CONFLICT",
+                exception.getMessage(),
+                null
+        );
+    }
+
+    @ExceptionHandler(DocumentContentConflictException.class)
+    public ResponseEntity<ApiErrorResponse> handleDocumentContentConflict(
+            DocumentContentConflictException exception) {
+        return buildResponse(HttpStatus.CONFLICT, "DOCUMENT_CONTENT_CONFLICT",
+                exception.getMessage(), null);
+    }
+
+    @ExceptionHandler(DocumentNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleDocumentNotFound(
+            DocumentNotFoundException exception) {
+        return buildResponse(HttpStatus.NOT_FOUND, "NOT_FOUND", exception.getMessage(), null);
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ApiErrorResponse> handleUnexpected(Exception exception) {
+        System.getLogger(GlobalExceptionHandler.class.getName())
+                .log(System.Logger.Level.ERROR, "Unhandled request failure.", exception);
+        return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_SERVER_ERROR",
+                "The request could not be completed.", null);
+    }
+
+    private ResponseEntity<ApiErrorResponse> buildResponse(
+            HttpStatus status,
+            String code,
+            String message,
+            Map<String, String> errors) {
+
+        ApiErrorResponse response = new ApiErrorResponse(
+                false,
+                status.value(),
+                code,
+                message,
+                errors
+        );
+
+        return ResponseEntity
+                .status(status)
+                .body(response);
+    }
+}
