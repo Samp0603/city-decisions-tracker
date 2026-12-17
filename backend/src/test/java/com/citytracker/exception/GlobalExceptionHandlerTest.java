@@ -239,4 +239,19 @@ class GlobalExceptionHandlerTest {
                 body.message().contains("filesystem")
         );
     }
+
+    @Test
+    void shouldReturn409ForConflictingMeetingIdentity() {
+        ResponseEntity<ApiErrorResponse> response =
+                exceptionHandler.handleMeetingIdentityConflict(
+                        new MeetingIdentityConflictException(
+                                "The supplied meeting identity values resolve to conflicting meetings."
+                        ));
+
+        assertEquals(409, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        assertFalse(response.getBody().success());
+        assertEquals(409, response.getBody().status());
+        assertEquals("MEETING_IDENTITY_CONFLICT", response.getBody().code());
+    }
 }

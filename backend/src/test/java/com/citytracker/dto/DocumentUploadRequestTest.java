@@ -223,14 +223,39 @@ class DocumentUploadRequestTest {
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {" ", "   "})
-    void shouldAcceptOptionalStableSourceId(
+    void shouldRejectMissingMeetingIdentityWhenStableIdIsBlank(
             String stableSourceId) {
 
         DocumentUploadRequest request = createValidRequest();
 
         request.setStableSourceId(stableSourceId);
 
+        assertViolation(
+                request,
+                "meetingIdentityProvided",
+                "A stable source ID or meeting source URL is required."
+        );
+    }
+
+    @Test
+    void shouldAcceptMeetingSourceUrlAsFallbackIdentity() {
+        DocumentUploadRequest request = createValidRequest();
+        request.setStableSourceId(null);
+        request.setMeetingSourceUrl("https://example.com/meetings/42");
+
         assertTrue(validator.validate(request).isEmpty());
+    }
+
+    @Test
+    void shouldRejectInvalidMeetingSourceUrl() {
+        DocumentUploadRequest request = createValidRequest();
+        request.setMeetingSourceUrl("https://user:pass@example.com/meeting");
+
+        assertViolation(
+                request,
+                "meetingSourceUrl",
+                "Meeting source URL must be a valid HTTP or HTTPS URL."
+        );
     }
 
     @Test
@@ -242,7 +267,7 @@ class DocumentUploadRequestTest {
         Set<ConstraintViolation<DocumentUploadRequest>>
                 violations = validator.validate(request);
 
-        assertEquals(5, violations.size());
+        assertEquals(6, violations.size());
 
         assertViolation(request, "city", "City is required.");
 
@@ -268,6 +293,12 @@ class DocumentUploadRequestTest {
                 request,
                 "file",
                 "PDF file is required."
+        );
+
+        assertViolation(
+                request,
+                "meetingIdentityProvided",
+                "A stable source ID or meeting source URL is required."
         );
     }
 

@@ -207,13 +207,12 @@ public class PdfStorageService {
             String storageKey,
             long expectedSize) throws IOException {
 
-        if (!Files.isRegularFile(
-                destination,
-                LinkOption.NOFOLLOW_LINKS)
-                || Files.size(destination) != expectedSize) {
+        if (!Files.isRegularFile(destination, LinkOption.NOFOLLOW_LINKS)
+                || Files.size(destination) != expectedSize
+                || !FileHashUtil.calculateSha256(destination).equals(fileHash)) {
 
             throw new PdfStorageException(
-                    "Existing PDF storage is inconsistent."
+                    "Existing PDF storage failed SHA-256 integrity verification."
             );
         }
 

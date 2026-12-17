@@ -295,6 +295,18 @@ class PdfStorageServiceTest {
     }
 
     @Test
+    void shouldRejectSameSizeCorruptionOfExistingPdf() throws IOException {
+        MockMultipartFile file = createPdfFile("same-size.pdf", 1);
+        StoredPdfResult result = pdfStorageService.store(file);
+        Path target = temporaryDirectory.resolve(result.storageKey());
+        byte[] changed = file.getBytes().clone();
+        changed[changed.length / 2] ^= 0x01;
+        Files.write(target, changed);
+        assertEquals(file.getSize(), Files.size(target));
+        assertThrows(PdfStorageException.class, () -> pdfStorageService.store(file));
+    }
+
+    @Test
     void shouldHandleConcurrentIdenticalUploads()
             throws Exception {
 

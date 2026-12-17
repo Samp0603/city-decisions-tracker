@@ -92,6 +92,38 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(MeetingIdentityConflictException.class)
+    public ResponseEntity<ApiErrorResponse> handleMeetingIdentityConflict(
+            MeetingIdentityConflictException exception) {
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                "MEETING_IDENTITY_CONFLICT",
+                exception.getMessage(),
+                null
+        );
+    }
+
+    @ExceptionHandler(DocumentContentConflictException.class)
+    public ResponseEntity<ApiErrorResponse> handleDocumentContentConflict(
+            DocumentContentConflictException exception) {
+        return buildResponse(HttpStatus.CONFLICT, "DOCUMENT_CONTENT_CONFLICT",
+                exception.getMessage(), null);
+    }
+
+    @ExceptionHandler(DocumentNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleDocumentNotFound(
+            DocumentNotFoundException exception) {
+        return buildResponse(HttpStatus.NOT_FOUND, "NOT_FOUND", exception.getMessage(), null);
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ApiErrorResponse> handleUnexpected(Exception exception) {
+        System.getLogger(GlobalExceptionHandler.class.getName())
+                .log(System.Logger.Level.ERROR, "Unhandled request failure.", exception);
+        return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_SERVER_ERROR",
+                "The request could not be completed.", null);
+    }
+
     private ResponseEntity<ApiErrorResponse> buildResponse(
             HttpStatus status,
             String code,

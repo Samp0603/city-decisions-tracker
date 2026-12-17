@@ -5,6 +5,7 @@ import com.citytracker.validation.ValidHttpUrl;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.AssertTrue;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -45,6 +46,15 @@ public class DocumentUploadRequest {
 
     private String stableSourceId;
 
+    @ValidHttpUrl(message = "Meeting source URL must be a valid HTTP or HTTPS URL.")
+    private String meetingSourceUrl;
+
     @NotNull(message = "PDF file is required.")
     private MultipartFile file;
+
+    @AssertTrue(message = "A stable source ID or meeting source URL is required.")
+    public boolean isMeetingIdentityProvided() {
+        return (stableSourceId != null && !stableSourceId.isBlank())
+                || (meetingSourceUrl != null && !meetingSourceUrl.isBlank());
+    }
 }

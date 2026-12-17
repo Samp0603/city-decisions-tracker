@@ -40,3 +40,7 @@ management:
 app:
   storage:
     root-directory: ${CITY_TRACKER_STORAGE_DIR:./storage}
+  security:
+    reviewer:
+      username: ${CITY_TRACKER_REVIEWER_USERNAME}
+      password: ${CITY_TRACKER_REVIEWER_PASSWORD}
