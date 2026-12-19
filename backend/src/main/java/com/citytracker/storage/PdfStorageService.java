@@ -93,7 +93,15 @@ public class PdfStorageService {
 
                 // Publish the completed file without overwriting
                 // an existing PDF.
-                Files.createLink(destination, temporaryFile);
+                if (System.getProperty("os.name", "").startsWith("Windows")) {
+                    // Windows' same-volume move refuses an existing target.
+                    // Publish completed bytes without requiring hard-link rights.
+                    // Do not use REPLACE_EXISTING or ATOMIC_MOVE (the latter
+                    // permits provider-specific replacement of an existing target).
+                    Files.move(temporaryFile, destination);
+                } else {
+                    Files.createLink(destination, temporaryFile);
+                }
 
             } catch (FileAlreadyExistsException exception) {
 
