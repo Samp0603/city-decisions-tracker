@@ -1100,6 +1100,174 @@ with an unsupported decision status.
 
 The backend must revalidate affected records.
 
+
+### Evidence Management — Backend Implementation Status
+
+Implementation branch: `feature/backend-workflow`
+
+Implementation date: December 23, 2026
+
+Status: Implemented and verified through focused API
+and service-level unit testing.
+
+#### Implemented Endpoints
+
+| Method | Endpoint | Success Status |
+| --- | --- | --- |
+| POST | /api/reviewer/items/{id}/evidence | 201 |
+| PUT | /api/reviewer/items/{id}/evidence/{evidenceId} | 200 |
+| DELETE | /api/reviewer/items/{id}/evidence/{evidenceId} | 200 |
+
+#### Implemented Backend Components
+
+- SourceType enum
+- EvidenceRequest DTO
+- EvidenceResponse DTO (existing)
+- EvidenceRepository ownership-aware queries
+- ReviewerEvidenceService
+- ReviewerEvidenceController
+- EvidenceNotFoundException
+- InvalidEvidenceRequestException
+- GlobalExceptionHandler extensions
+- ReviewerEvidenceServiceTest
+
+#### Request Validation
+
+- documentId is mandatory and must be positive.
+- pageOrSection is mandatory and limited to 50 characters.
+- excerpt is mandatory and must not be blank.
+- sourceType is mandatory and must contain a supported value.
+- Leading and trailing whitespace is removed from
+  pageOrSection and excerpt.
+- officialUrl is derived from the associated Document record.
+- itemId is obtained from the endpoint path.
+
+Supported sourceType values:
+
+- agenda
+- staff_report
+- minutes
+- official_discussion_record
+- official_action_record
+
+#### Evidence Integrity and Ownership
+
+- The referenced item must exist.
+- The referenced document must exist.
+- Evidence ownership is verified before update or deletion.
+- Evidence belonging to another item returns HTTP 404.
+- Multiple evidence records per item are supported.
+- Cross-meeting evidence references are permitted.
+- Manual evidence entry remains supported.
+- Evidence and associated item changes execute within
+  the same database transaction.
+
+#### Decision Status Revalidation
+
+Actual evidence modifications trigger decision status
+revalidation.
+
+The current implementation checks whether potentially
+qualifying evidence remains, using the following
+source-type eligibility rules:
+
+| Decision Status | Potentially Qualifying Source Types |
+| --- | --- |
+| scheduled | agenda |
+| recommended | staff_report |
+| discussed | minutes, official_discussion_record |
+| approved | minutes, official_action_record |
+| not_verified | No specific source type required |
+
+If no potentially qualifying evidence remains, the
+decision status is downgraded to not_verified.
+
+Adding evidence does not automatically promote a
+decision status.
+
+Published items return to draft when their evidence
+is added, modified or removed.
+
+An unchanged evidence update preserves the existing
+publication state.
+
+Source-type eligibility does not establish the accuracy,
+relevance or meaning of an evidence excerpt.
+
+Human reviewer verification remains mandatory before
+publication.
+
+The automatic downgrade and return-to-draft policies
+are implemented and remain subject to team confirmation.
+
+#### Error Handling
+
+| Scenario | HTTP Status | Error Code |
+| --- | --- | --- |
+| Invalid evidence request | 400 | VALIDATION_ERROR |
+| Invalid source type | 400 | VALIDATION_ERROR |
+| Invalid resource identifier | 400 | VALIDATION_ERROR |
+| Item not found | 404 | NOT_FOUND |
+| Document not found | 404 | NOT_FOUND |
+| Evidence not found | 404 | NOT_FOUND |
+| Incorrect evidence ownership | 404 | NOT_FOUND |
+
+Existing reviewer authentication and CSRF protection
+apply to all evidence management endpoints.
+
+#### Verification Results
+
+Verification date: December 23, 2026
+
+Environment:
+
+- Java 21
+- Spring Boot
+- PostgreSQL 17
+- Local integration backend on port 8080
+- Database: city_decisions_tracker_integration
+
+Results:
+
+| Verification | Result |
+| --- | --- |
+| Production compilation | 75 source files compiled |
+| Manual API checks | 20/20 passed |
+| Evidence service unit tests | 14/14 passed |
+| Total focused checks | 34/34 passed |
+| Failures | 0 |
+| Errors | 0 |
+| Skipped unit tests | 0 |
+| Temporary test items remaining | 0 |
+| Temporary test evidence remaining | 0 |
+
+Verified functionality includes evidence creation,
+modification, deletion, ownership protection,
+cross-meeting references, request validation,
+missing-resource handling, decision status downgrading,
+prevention of automatic status promotion and
+published-to-draft transitions at the service level.
+
+#### Remaining Work and Limitations
+
+- Frontend evidence management integration.
+- Human reviewer verification workflow.
+- Complete publication validation.
+- INSUFFICIENT_EVIDENCE error enforcement.
+- Decision status validation when items are created
+  or updated through the reviewer item APIs.
+- Evidence source classification and semantic accuracy.
+- Concurrent evidence modification protection.
+- Database-level transaction rollback verification.
+- Full regression testing against the latest branch.
+
+The current implementation performs preliminary
+evidence eligibility checks and does not independently
+verify the meaning or accuracy of official evidence.
+
+The successful focused tests do not constitute full
+publication enforcement or complete regression testing.
+
 ---
 
 ## 18. Evidence Consistency

@@ -191,6 +191,30 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(EvidenceNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleEvidenceNotFound(
+            EvidenceNotFoundException exception) {
+
+        return buildResponse(
+                HttpStatus.NOT_FOUND,
+                "NOT_FOUND",
+                exception.getMessage(),
+                null
+        );
+    }
+
+    @ExceptionHandler(InvalidEvidenceRequestException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidEvidenceRequest(
+            InvalidEvidenceRequestException exception) {
+
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                "VALIDATION_ERROR",
+                exception.getMessage(),
+                null
+        );
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleUnexpected(Exception exception) {
         System.getLogger(GlobalExceptionHandler.class.getName())
