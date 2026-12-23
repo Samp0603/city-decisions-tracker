@@ -507,7 +507,12 @@ responses if agreed upon during integration.
 
 All endpoint paths below are relative to /api.
 
-**Implementation snapshot (backend commit `5439ec04`):** `AuthController` implements all four authentication endpoints and `DocumentController` implements upload and page retrieval. The remaining endpoints are contract targets, not implemented routes on this branch. DTOs or database tables alone do not establish API availability.
+
+**Implementation snapshot (branch `feature/backend-workflow`):** `AuthController` implements all four authentication endpoints. `DocumentController` implements PDF upload, document listing, individual document metadata retrieval and extracted page retrieval. `ReviewerItemController` implements reviewer item listing, individual item retrieval, draft creation and item updates.
+
+Document and reviewer item endpoints require reviewer authentication. State-changing requests require valid CSRF tokens.
+
+Evidence management, publication, public search, public item details and JSON export remain planned backend routes.
 
 ### Authentication
 
@@ -523,19 +528,28 @@ All endpoint paths below are relative to /api.
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | POST | /documents | Upload PDF (implemented) |
-| GET | /documents | Retrieve documents (planned) |
-| GET | /documents/{id} | Retrieve document information (planned) |
+| GET | /documents | Retrieve documents (implemented) |
+| GET | /documents/{id} | Retrieve document information (implemented) |
 | GET | /documents/{id}/pages | Retrieve extracted PDF pages (implemented) |
 
-### Private Reviewer — Items (planned)
+
+### Private Reviewer — Items
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| GET | /reviewer/items | Retrieve reviewer records |
-| POST | /reviewer/items | Create draft |
-| GET | /reviewer/items/{id} | Retrieve individual record |
-| PUT | /reviewer/items/{id} | Update record |
-| POST | /reviewer/items/{id}/publish | Publish record |
+| GET | /reviewer/items | Retrieve reviewer records (implemented) |
+| POST | /reviewer/items | Create draft (implemented) |
+| GET | /reviewer/items/{id} | Retrieve individual record (implemented) |
+| PUT | /reviewer/items/{id} | Update record (implemented) |
+| POST | /reviewer/items/{id}/publish | Publish record (planned) |
+
+Reviewer item listing supports optional `meetingId` and `publicationState` filters, individually or together.
+
+New items default to `draft` publication state and `not_verified` decision status when no decision status is supplied.
+
+Duplicate official item numbers within the same meeting return HTTP 409 with error code `ITEM_CONFLICT`.
+
+General item updates cannot publish records. The current implementation returns modified published records to draft while preserving the publication state of unchanged records. This behaviour remains subject to team confirmation.
 
 ### Private Reviewer — Evidence (planned)
 
@@ -1642,7 +1656,16 @@ PDF content reuse and replacement conflicts follow §12. The implemented code re
 Duplicate item creation within the same meeting
 must return HTTP 409.
 
-The item and evidence error rules remain planned until their controllers are implemented.
+
+Reviewer item error handling is implemented:
+
+- HTTP 400 — `VALIDATION_ERROR` for invalid request values.
+- HTTP 404 — `NOT_FOUND` for nonexistent items or meetings.
+- HTTP 409 — `ITEM_CONFLICT` for duplicate official item numbers within the same meeting.
+
+Sequential duplicate rejection has been verified. Concurrent duplicate submissions still require database constraint exception handling verification.
+
+Evidence-specific error handling remains planned.
 
 ---
 
@@ -1716,7 +1739,15 @@ information in public error responses.
 
 For local integration, serve the existing `frontend/` directory through Spring Boot using the README startup command. Use `http://localhost:8080/index.html`, not Live Server, so relative `/api` requests, session cookies and CSRF share the same origin.
 
-Current browser workflow: sign in → upload with stableSourceId or meetingSourceUrl → display returned association IDs and duplicate/extraction status → inspect/refresh pages using the returned `documentId` → inspect in Review. Public search, details, JSON export and reviewer item/evidence/publish actions remain unavailable until the corresponding controllers are implemented. `ITEM_API_AVAILABLE` in `frontend/js/api.js` must remain false until document-list and item/evidence/public APIs are integrated and verified. No sample data is substituted for backend results.
+
+Current browser workflow: sign in → upload with stableSourceId or meetingSourceUrl → display returned association IDs and duplicate/extraction status → inspect/refresh pages using the returned `documentId` → inspect in Review.
+
+Document listing, document metadata retrieval, reviewer item listing, individual item retrieval, draft creation and item updates are implemented and verified at the backend API level.
+
+Frontend integration of these additional endpoints remains pending. Evidence management, publication, public search, public item details and JSON export remain planned.
+
+`ITEM_API_AVAILABLE` in `frontend/js/api.js` must remain false until the required backend APIs are integrated with the frontend and verified. No sample data is substituted for backend results.
+
 
 The frontend uses the Fetch API and relative
 same-origin REST endpoints.
@@ -2127,7 +2158,12 @@ Implementation status is based on the source of `feature/database-completion` at
 - Live browser verification of reviewer authentication, CSRF, PDF upload and page retrieval on an authorized disposable database.
 - Published record editing behaviour.
 - Live verification of implemented 200/201 duplicate and 409 conflict handling.
-- Implement and integrate planned document list/detail, reviewer item/evidence/publish and public search/detail/export routes. Cross-meeting evidence selection and provenance must be verified when these APIs are available.
+- Document listing/detail and reviewer item listing/detail/create/update backend routes are implemented.
+- Reviewer Item Management verification completed: 20 successful runtime API checks and 14 successful automated service unit tests.
+- Integrate implemented document and reviewer item APIs with the frontend.
+- Implement reviewer evidence management, publication and public search/detail/export routes.
+- Verify cross-meeting evidence selection and official source provenance.
+- Verify concurrent duplicate handling and complete regression testing in an isolated test environment.
 - API/page integration verification that retrieval through `documentId` returns
   shared pages without a page-row ID.
 
