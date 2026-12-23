@@ -747,7 +747,22 @@ The implementation returns 200 for an existing association and 201 for a new ass
 
 ## 13. Document Retrieval
 
-**Planned:** neither document-list nor document-detail GET routes are implemented at this snapshot. Use the upload response's `documentId` and the implemented `/documents/{documentId}/pages` endpoint for page inspection and status refresh. Do not request the planned detail route for refresh.
+
+**Implemented:** document-list and document-detail GET routes are available to authenticated reviewers.
+
+- `GET /api/documents` retrieves all documents, ordered by document ID.
+- `GET /api/documents?meetingId={meetingId}` retrieves documents associated with a specific meeting.
+- `GET /api/documents/{documentId}` retrieves individual document metadata.
+- `GET /api/documents/{documentId}/pages` retrieves extracted PDF pages and extraction status.
+
+Document listing returns HTTP 200 with `totalResults` and `documents`. If no matching documents exist, an empty list is returned.
+
+Individual document retrieval returns HTTP 200 for an existing document and HTTP 404 with error code `NOT_FOUND` for a nonexistent document.
+
+Unauthenticated requests return HTTP 401.
+
+Document metadata responses do not expose internal storage paths or PDF content hashes.
+
 
 ### Retrieve Documents
 
