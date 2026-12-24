@@ -18,6 +18,7 @@ import com.citytracker.exception.MeetingNotFoundException;
 import com.citytracker.repository.EvidenceRepository;
 import com.citytracker.repository.ItemRepository;
 import com.citytracker.repository.MeetingRepository;
+import org.mockito.InjectMocks;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.Spy;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -46,6 +48,12 @@ class ReviewerItemServiceTest {
     @Mock
     private EvidenceRepository evidenceRepository;
 
+    @Spy
+    private DecisionStatusValidationService
+            decisionStatusValidationService =
+            new DecisionStatusValidationService();
+
+    @InjectMocks
     private ReviewerItemService service;
 
     @BeforeEach
@@ -54,7 +62,8 @@ class ReviewerItemServiceTest {
         service = new ReviewerItemService(
                 itemRepository,
                 meetingRepository,
-                evidenceRepository
+                evidenceRepository,
+                decisionStatusValidationService
         );
     }
 

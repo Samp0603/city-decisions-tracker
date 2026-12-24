@@ -26,19 +26,28 @@ import java.util.Objects;
 @Transactional
 public class ReviewerEvidenceService {
 
+
     private final ItemRepository itemRepository;
     private final DocumentRepository documentRepository;
     private final EvidenceRepository evidenceRepository;
 
+    private final DecisionStatusValidationService
+            decisionStatusValidationService;
+
     public ReviewerEvidenceService(
             ItemRepository itemRepository,
             DocumentRepository documentRepository,
-            EvidenceRepository evidenceRepository) {
+            EvidenceRepository evidenceRepository,
+            DecisionStatusValidationService
+                    decisionStatusValidationService) {
 
         this.itemRepository = itemRepository;
         this.documentRepository = documentRepository;
         this.evidenceRepository = evidenceRepository;
+        this.decisionStatusValidationService =
+                decisionStatusValidationService;
     }
+
 
     // Add evidence to an existing item.
     public EvidenceResponse addEvidence(
@@ -201,7 +210,9 @@ public class ReviewerEvidenceService {
         itemRepository.save(item);
     }
 
-    // Check whether potentially qualifying evidence remains.
+
+    // Revalidate the current decision status after
+    // evidence has been added, updated or removed.
     private void revalidateDecisionStatus(Item item) {
 
         DecisionStatus currentStatus =
@@ -209,6 +220,8 @@ public class ReviewerEvidenceService {
                         item.getDecisionStatus()
                 );
 
+        // An unverified status does not require
+        // a particular supporting evidence type.
         if (currentStatus == DecisionStatus.NOT_VERIFIED) {
             return;
         }
@@ -218,20 +231,16 @@ public class ReviewerEvidenceService {
                         item.getId()
                 );
 
-        boolean supported = evidenceRecords.stream()
-                .anyMatch(evidence ->
-                        supportsDecisionStatus(
+        DecisionStatus validatedStatus =
+                decisionStatusValidationService
+                        .revalidateDecisionStatus(
                                 currentStatus,
-                                evidence.getSourceType()
-                        )
-                );
+                                evidenceRecords
+                        );
 
-        if (!supported) {
-
-            item.setDecisionStatus(
-                    DecisionStatus.NOT_VERIFIED.getValue()
-            );
-        }
+        item.setDecisionStatus(
+                validatedStatus.getValue()
+        );
     }
 
     // Source-type eligibility check, not semantic verification.

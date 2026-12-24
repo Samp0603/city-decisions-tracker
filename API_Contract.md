@@ -512,7 +512,8 @@ All endpoint paths below are relative to /api.
 
 Document and reviewer item endpoints require reviewer authentication. State-changing requests require valid CSRF tokens.
 
-Evidence management, publication, public search, public item details and JSON export remain planned backend routes.
+Evidence management and publication endpoints are implemented and tested.
+Public search, public item details and JSON export remain planned backend routes.
 
 ### Authentication
 
@@ -541,7 +542,7 @@ Evidence management, publication, public search, public item details and JSON ex
 | POST | /reviewer/items | Create draft (implemented) |
 | GET | /reviewer/items/{id} | Retrieve individual record (implemented) |
 | PUT | /reviewer/items/{id} | Update record (implemented) |
-| POST | /reviewer/items/{id}/publish | Publish record (planned) |
+| POST | /reviewer/items/{id}/publish | Publish record (implemented and tested) |
 
 Reviewer item listing supports optional `meetingId` and `publicationState` filters, individually or together.
 
@@ -1912,7 +1913,11 @@ Current browser workflow: sign in → upload with stableSourceId or meetingSourc
 
 Document listing, document metadata retrieval, reviewer item listing, individual item retrieval, draft creation and item updates are implemented and verified at the backend API level.
 
-Frontend integration of these additional endpoints remains pending. Evidence management, publication, public search, public item details and JSON export remain planned.
+Frontend integration of these additional endpoints remains pending.
+
+Evidence management and publication endpoints are implemented and tested.
+
+Public search, public item details and JSON export remain planned.
 
 `ITEM_API_AVAILABLE` in `frontend/js/api.js` must remain false until the required backend APIs are integrated with the frontend and verified. No sample data is substituted for backend results.
 
@@ -2351,3 +2356,227 @@ evidence excerpts in this document are illustrative.
 
 Actual published demonstration records must use
 verified official Dublin council documents.
+
+
+---
+
+## Phase 15 - Decision Status Validation and Publication
+
+### Implementation Status
+
+- Status: Implemented and tested
+- Branch: feature/backend-workflow
+- Verification date: December 24, 2026
+
+### Backend Components
+
+- DecisionStatusValidationService
+- InsufficientEvidenceException
+- GlobalExceptionHandler
+- ReviewerItemService
+- ReviewerEvidenceService
+- ItemPublicationService
+- ItemPublicationResponse
+- ReviewerItemController
+
+### Centralized Decision Status Validation
+
+Decision status validation is centralized in
+DecisionStatusValidationService and reused by reviewer
+item management, evidence management and publication.
+
+| Decision Status | Eligible Supporting Evidence |
+|---|---|
+| scheduled | agenda |
+| recommended | staff_report |
+| discussed | minutes or official_discussion_record |
+| approved | minutes or official_action_record |
+| not_verified | No specific source type required |
+
+Source-type eligibility does not establish factual accuracy.
+Reviewers must inspect the actual evidence before assigning
+a decision status or publishing an item.
+
+An agenda or staff report alone cannot establish approval.
+
+### Reviewer Item Creation
+
+POST /api/reviewer/items
+
+New items must initially have the decision status
+not_verified because no evidence has been attached.
+
+New items are created with publicationState set to draft.
+
+Requests containing unsupported decision statuses
+are rejected with HTTP 400 and the error code
+INSUFFICIENT_EVIDENCE.
+
+### Reviewer Item Updates
+
+PUT /api/reviewer/items/{id}
+
+The requested decision status is validated against
+the item's existing evidence before changes are saved.
+
+Unsupported decision statuses are rejected without
+saving the requested changes.
+
+Material changes to published items return them to draft
+for further reviewer verification.
+
+### Evidence Revalidation
+
+Adding, modifying or removing evidence triggers
+decision status revalidation.
+
+If the current decision status is no longer supported,
+it is automatically downgraded to not_verified.
+
+Evidence changes to published items return them to draft.
+
+An unchanged evidence update does not alter the
+publication state.
+
+Evidence attachment does not automatically promote
+the decision status.
+
+Cross-meeting evidence remains permitted, subject
+to reviewer verification.
+
+### Publication Endpoint
+
+POST /api/reviewer/items/{id}/publish
+
+Implementation status: Implemented and tested.
+
+Authentication: Reviewer session required.
+
+CSRF protection: Required.
+
+Request body: None.
+
+### Publication Requirements
+
+Before publication, the backend validates:
+
+- Positive item ID.
+- Existing item and associated meeting.
+- Required official item number, title and topic.
+- Valid decision status and publication state.
+- Decision summary length of at most 2000 characters.
+- Valid resident guidance URL, when supplied.
+- At least one evidence record.
+- Valid evidence ownership and document relationship.
+- Required evidence page or section and excerpt.
+- Valid evidence source type.
+- Valid evidence official URL.
+- Supporting evidence eligibility for the decision status.
+
+An item with decisionStatus set to not_verified may
+be published if the reviewer has verified its information
+and evidence, even when the final decision outcome
+remains unknown.
+
+Publication does not automatically change the
+decision status to approved.
+
+### Successful Publication Response
+
+HTTP 200 OK
+
+```json
+{
+  "success": true,
+  "itemId": 1,
+  "publicationState": "published",
+  "message": "Item published successfully."
+}
+```
+
+Repeated valid publication requests return HTTP 200
+without unnecessarily saving the item again.
+
+### Insufficient Evidence Response
+
+HTTP 400 Bad Request
+
+```json
+{
+  "success": false,
+  "status": 400,
+  "code": "INSUFFICIENT_EVIDENCE",
+  "message": "Insufficient supporting evidence for decision status: approved.",
+  "errors": {
+    "decisionStatus": "Supporting evidence is required for status: approved"
+  }
+}
+```
+
+### Publication HTTP Status Codes
+
+| HTTP Status | Description |
+|---|---|
+| 200 | Successful or repeated valid publication |
+| 400 | Invalid item information or insufficient evidence |
+| 401 | Unauthenticated request |
+| 403 | Unauthorized access or invalid CSRF token |
+| 404 | Item not found |
+
+Authentication and authorization failure responses
+require additional runtime verification.
+
+### Recommended Reviewer Workflow
+
+1. Create an item with decisionStatus set to not_verified.
+2. Attach supporting evidence.
+3. Inspect and verify the evidence.
+4. Update the decision status when supported.
+5. Review the item information and evidence.
+6. Explicitly request publication.
+7. Revalidate and republish after material changes.
+
+### Verification Results
+
+| Test Class | Passed | Failed |
+|---|---:|---:|
+| DecisionStatusValidationServiceTest | 15 | 0 |
+| ItemPublicationServiceTest | 17 | 0 |
+| ReviewerEvidenceServiceTest | 14 | 0 |
+| ReviewerItemServiceTest | 14 | 0 |
+| Total | 60 | 0 |
+
+Consolidated runtime API verification:
+
+- Tests passed: 15
+- Tests failed: 0
+- Temporary test data removed: Yes
+- Remaining temporary test items: 0
+- Remaining temporary test evidence: 0
+
+Backend compilation:
+
+- Production source files: 79
+- Test source files: 27
+- Build status: BUILD SUCCESS
+
+### Outstanding Integration Considerations
+
+- Frontend publication workflow integration.
+- Explicit reviewer verification tracking.
+- Semantic accuracy and relevance of supporting evidence.
+- Concurrent modification and publication protection.
+- Alignment with the shared URL validator.
+- Additional authentication and authorization testing.
+- Full backend regression testing.
+- Team confirmation of automatic downgrade and
+  return-to-draft policies.
+
+### Next Development Phase
+
+Phase 16 - Public Search and Item Details.
+
+Only published items will be exposed through the
+public item search and detail endpoints.
+
+---

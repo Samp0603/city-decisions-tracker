@@ -18,6 +18,7 @@ import com.citytracker.exception.MeetingNotFoundException;
 import com.citytracker.repository.EvidenceRepository;
 import com.citytracker.repository.ItemRepository;
 import com.citytracker.repository.MeetingRepository;
+import com.citytracker.exception.InsufficientEvidenceException;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,18 +30,26 @@ import java.util.Objects;
 @Transactional(readOnly = true)
 public class ReviewerItemService {
 
+
     private final ItemRepository itemRepository;
     private final MeetingRepository meetingRepository;
     private final EvidenceRepository evidenceRepository;
 
+    private final DecisionStatusValidationService
+            decisionStatusValidationService;
+
     public ReviewerItemService(
             ItemRepository itemRepository,
             MeetingRepository meetingRepository,
-            EvidenceRepository evidenceRepository) {
+            EvidenceRepository evidenceRepository,
+            DecisionStatusValidationService
+                    decisionStatusValidationService) {
 
         this.itemRepository = itemRepository;
         this.meetingRepository = meetingRepository;
         this.evidenceRepository = evidenceRepository;
+        this.decisionStatusValidationService =
+                decisionStatusValidationService;
     }
 
     // Retrieve all reviewer items with optional filters.
@@ -94,6 +103,12 @@ public class ReviewerItemService {
             );
         }
 
+        // A new item has no supporting evidence yet.
+        validateDecisionStatus(
+                request.decisionStatus(),
+                List.of()
+        );
+
         Item item = new Item();
 
         applyRequest(item, meeting, request);
@@ -106,6 +121,7 @@ public class ReviewerItemService {
 
         return toResponse(savedItem);
     }
+
 
     // Update an existing reviewer item.
     @Transactional
@@ -129,6 +145,16 @@ public class ReviewerItemService {
             );
         }
 
+        // Validate the requested decision status against
+        // the item's existing evidence records.
+        List<Evidence> evidenceRecords =
+                evidenceRepository.findEvidenceByItemId(itemId);
+
+        validateDecisionStatus(
+                request.decisionStatus(),
+                evidenceRecords
+        );
+
         boolean modified = hasChanges(item, request);
 
         applyRequest(item, meeting, request);
@@ -145,6 +171,23 @@ public class ReviewerItemService {
         Item updatedItem = itemRepository.saveAndFlush(item);
 
         return toResponse(updatedItem);
+    }
+
+    // Validate whether the requested decision status
+    // has potentially qualifying supporting evidence.
+    private void validateDecisionStatus(
+            DecisionStatus decisionStatus,
+            List<Evidence> evidenceRecords) {
+
+        if (!decisionStatusValidationService
+                .hasSupportingEvidence(
+                        decisionStatus,
+                        evidenceRecords)) {
+
+            throw new InsufficientEvidenceException(
+                    decisionStatus
+            );
+        }
     }
 
     // Find an item or return a standardized 404 error.

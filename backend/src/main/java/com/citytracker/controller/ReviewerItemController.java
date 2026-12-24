@@ -5,6 +5,9 @@ import com.citytracker.dto.ItemListResponse;
 import com.citytracker.dto.ItemRequest;
 import com.citytracker.dto.ItemResponse;
 import com.citytracker.service.ReviewerItemService;
+import com.citytracker.dto.ItemPublicationResponse;
+import com.citytracker.entity.Item;
+import com.citytracker.service.ItemPublicationService;
 
 import jakarta.validation.Valid;
 
@@ -16,13 +19,20 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/reviewer/items")
 public class ReviewerItemController {
 
+
     private final ReviewerItemService reviewerItemService;
 
+    private final ItemPublicationService itemPublicationService;
+
     public ReviewerItemController(
-            ReviewerItemService reviewerItemService) {
+            ReviewerItemService reviewerItemService,
+            ItemPublicationService itemPublicationService) {
 
         this.reviewerItemService = reviewerItemService;
+
+        this.itemPublicationService = itemPublicationService;
     }
+
 
     // Retrieve reviewer items with optional filters.
     @GetMapping
@@ -79,6 +89,23 @@ public class ReviewerItemController {
 
         ItemResponse response =
                 reviewerItemService.updateItem(id, request);
+
+        return ResponseEntity.ok(response);
+    }
+
+
+    // Validate and publish an existing reviewer item.
+    @PostMapping("/{id}/publish")
+    public ResponseEntity<ItemPublicationResponse> publishItem(
+            @PathVariable("id") Long id) {
+
+        Item publishedItem =
+                itemPublicationService.publishItem(id);
+
+        ItemPublicationResponse response =
+                ItemPublicationResponse.published(
+                        publishedItem.getId()
+                );
 
         return ResponseEntity.ok(response);
     }

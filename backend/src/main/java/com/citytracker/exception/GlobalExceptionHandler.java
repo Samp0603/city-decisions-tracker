@@ -215,6 +215,27 @@ public class GlobalExceptionHandler {
         );
     }
 
+
+
+    @ExceptionHandler(InsufficientEvidenceException.class)
+    public ResponseEntity<ApiErrorResponse>
+    handleInsufficientEvidence(
+            InsufficientEvidenceException exception) {
+
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                "INSUFFICIENT_EVIDENCE",
+                exception.getMessage(),
+                Map.of(
+                        "decisionStatus",
+                        "Supporting evidence is required for status: "
+                                + exception.getDecisionStatus()
+                                .getValue()
+                )
+        );
+    }
+
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleUnexpected(Exception exception) {
         System.getLogger(GlobalExceptionHandler.class.getName())
