@@ -513,7 +513,7 @@ All endpoint paths below are relative to /api.
 Document and reviewer item endpoints require reviewer authentication. State-changing requests require valid CSRF tokens.
 
 Evidence management and publication endpoints are implemented and tested.
-Public search, public item details and JSON export remain planned backend routes.
+Public search and public item detail endpoints are implemented and locally verified. JSON export remains planned for Phase 17.
 
 ### Authentication
 
@@ -2580,3 +2580,219 @@ Only published items will be exposed through the
 public item search and detail endpoints.
 
 ---
+
+---
+
+## Phase 16 - Public Search and Public Item Detail Implementation
+
+Implementation date: December 24, 2026
+
+Implementation status: Completed and locally verified.
+
+### 1. Implemented Endpoints
+
+| Method | Endpoint | Access | Success Status |
+|---|---|---|---|
+| GET | /api/items | Public | 200 OK |
+| GET | /api/items/{id} | Public | 200 OK |
+
+Both endpoints are accessible without reviewer authentication.
+
+Only items with publicationState equal to published
+are exposed through the public APIs.
+
+### 2. Public Search Filters
+
+GET /api/items supports the following optional query parameters:
+
+| Parameter | Type | Matching Behaviour |
+|---|---|---|
+| keyword | String | Case-insensitive substring matching |
+| city | String | Case-insensitive exact matching |
+| topic | String | Case-insensitive exact matching |
+| meetingDate | LocalDate | Exact date matching (YYYY-MM-DD) |
+| decisionStatus | String | Exact decision status matching |
+
+Search behaviour:
+
+- All supplied filters are combined using AND logic.
+- Keyword searches match item titles, topics and evidence excerpts.
+- Decision summaries are not included in keyword matching.
+- Blank string filters are treated as absent.
+- Leading and trailing whitespace is removed.
+- Percent and underscore characters are treated as literal characters.
+- Multiple matching evidence records do not produce duplicate items.
+- Results are ordered by meeting date descending, then item ID ascending.
+- Searches with no matching records return HTTP 200 with
+  totalResults equal to 0 and an empty items array.
+- Pagination is not implemented in the current phase.
+
+Supported decisionStatus values:
+
+- scheduled
+- recommended
+- discussed
+- approved
+- not_verified
+
+### 3. Public Search Response
+
+The public search endpoint returns:
+
+- totalResults
+- items
+
+Each item contains:
+
+- id
+- city
+- meetingDate
+- officialItemNumber
+- title
+- topic
+- decisionStatus
+- publicationState
+
+Detailed evidence and internal storage information
+are excluded from search summaries.
+
+### 4. Public Item Detail Response
+
+GET /api/items/{id} returns:
+
+- id
+- meetingId
+- city
+- meetingDate
+- officialItemNumber
+- title
+- topic
+- decisionStatus
+- publicationState
+- decisionSummary
+- residentGuidanceUrl
+- evidence
+
+Each evidence record contains:
+
+- id
+- documentId
+- officialUrl
+- pageOrSection
+- excerpt
+- sourceType
+
+Optional decisionSummary and residentGuidanceUrl
+values may be null.
+
+Missing items and unpublished items return HTTP 404.
+
+Internal PDF storage paths, storage keys and file
+hashes are not exposed.
+
+### 5. Input Validation
+
+- Item IDs must be positive.
+- Keyword length must not exceed 500 characters.
+- City length must not exceed 100 characters.
+- Topic length must not exceed 100 characters.
+- Meeting dates must use YYYY-MM-DD format.
+- Decision status must be one of the supported values.
+- Invalid input returns HTTP 400 using the existing
+  API error response structure.
+
+### 6. Backend Implementation
+
+Implemented components:
+
+- PublicItemController
+- PublicItemService
+- PublicItemSpecification
+- PublicSearchFilter
+- PublicItemSummaryResponse
+- PublicItemListResponse
+- PublicItemDetailResponse
+- PublicEvidenceResponse
+
+ItemRepository now extends JpaSpecificationExecutor<Item>.
+
+Dynamic JPA Specifications construct query predicates
+only for supplied filters.
+
+This implementation replaces the original
+nullable-parameter JPQL search query, which caused
+PostgreSQL parameter-type errors.
+
+An EXISTS subquery is used for evidence keyword
+matching to prevent duplicate item results.
+
+Public item detail retrieval uses a
+publication-restricted repository query.
+
+The service operates within read-only transactions.
+
+### 7. Security and Database Compatibility
+
+- Public search and detail endpoints do not
+  require authentication.
+- Draft items remain inaccessible through public endpoints.
+- Existing reviewer authentication and authorization
+  remain unchanged.
+- No database schema migration was required.
+- Existing document storage and extraction workflows
+  remain unchanged.
+
+### 8. Verification Results
+
+Verification date: December 24, 2026.
+
+| Verification | Result |
+|---|---|
+| Production compilation | 87 source files compiled successfully |
+| PublicSearchFilterTest | 12 passed |
+| PublicItemServiceTest | 11 passed |
+| Consolidated public search runtime verification | 16 passed |
+| Public item detail retrieval | Passed during initial runtime verification |
+| Draft item access restriction | Passed |
+| Invalid input handling | Passed |
+| Anonymous reviewer endpoint restriction | Passed |
+| PostgreSQL parameter-binding correction | Verified |
+| Temporary test data cleanup | Completed |
+
+The initial runtime search failures were traced to
+PostgreSQL parameter typing in the nullable-parameter
+JPQL query.
+
+After replacing that query with dynamic JPA
+Specifications, all 16 consolidated search runtime
+checks passed.
+
+The updated service unit tests verify repository
+delegation and response mapping. Actual search
+predicate behaviour was verified against the local
+PostgreSQL integration database.
+
+### 9. Temporary Test Data Cleanup
+
+Testing used synthetic published and draft items
+and two synthetic evidence records.
+
+The temporary records were removed from
+city_decisions_tracker_integration using a guarded
+database transaction.
+
+Final verification:
+
+- Remaining temporary items: 0
+- Remaining temporary evidence records: 0
+
+The cleanup did not target meetings, documents,
+PDF contents or extracted pages.
+
+### 10. Outstanding Activities
+
+- Public JSON export endpoint implementation in Phase 17.
+- Frontend integration and end-to-end verification.
+- Full application regression testing.
+- Final team integration and acceptance verification.
+- Pagination and search performance optimization if required.
