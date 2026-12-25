@@ -8,7 +8,9 @@ import com.citytracker.dto.PublicSearchFilter;
 import com.citytracker.enums.DecisionStatus;
 import com.citytracker.exception.InvalidItemRequestException;
 import com.citytracker.service.PublicItemService;
-
+import com.citytracker.dto.PublicItemExportResponse;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 
@@ -81,6 +83,47 @@ public class PublicItemController {
                 publicItemService.searchItems(filter)
         );
     }
+
+    @GetMapping("/export")
+    public ResponseEntity<PublicItemExportResponse> exportItems(
+
+        @RequestParam(name = "keyword", required = false)
+        String keyword,
+
+        @RequestParam(name = "city", required = false)
+        String city,
+
+        @RequestParam(name = "topic", required = false)
+        String topic,
+
+        @RequestParam(name = "meetingDate", required = false)
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+        LocalDate meetingDate,
+
+        @RequestParam(name = "decisionStatus", required = false)
+        String decisionStatus
+
+) {
+
+    PublicSearchFilter filter = new PublicSearchFilter(
+            keyword,
+            city,
+            topic,
+            meetingDate,
+            parseDecisionStatus(decisionStatus)
+    );
+
+    PublicItemExportResponse response =
+            publicItemService.exportItems(filter);
+
+    return ResponseEntity.ok()
+            .contentType(MediaType.APPLICATION_JSON)
+            .header(
+                    HttpHeaders.CONTENT_DISPOSITION,
+                    "attachment; filename=\"city-decisions.json\""
+            )
+            .body(response);
+}
 
     // Retrieve the details of a published item.
     @GetMapping("/{id}")

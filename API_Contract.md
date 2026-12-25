@@ -513,7 +513,7 @@ All endpoint paths below are relative to /api.
 Document and reviewer item endpoints require reviewer authentication. State-changing requests require valid CSRF tokens.
 
 Evidence management and publication endpoints are implemented and tested.
-Public search and public item detail endpoints are implemented and locally verified. JSON export remains planned for Phase 17.
+Public search, public item detail and JSON export endpoints are implemented and locally verified.
 
 ### Authentication
 
@@ -1917,7 +1917,7 @@ Frontend integration of these additional endpoints remains pending.
 
 Evidence management and publication endpoints are implemented and tested.
 
-Public search, public item details and JSON export remain planned.
+Public search, public item details and JSON export have been implemented and locally verified.
 
 `ITEM_API_AVAILABLE` in `frontend/js/api.js` must remain false until the required backend APIs are integrated with the frontend and verified. No sample data is substituted for backend results.
 
@@ -2791,8 +2791,287 @@ PDF contents or extracted pages.
 
 ### 10. Outstanding Activities
 
-- Public JSON export endpoint implementation in Phase 17.
+- Public JSON export endpoint implementation completed in Phase 17.
 - Frontend integration and end-to-end verification.
 - Full application regression testing.
 - Final team integration and acceptance verification.
 - Pagination and search performance optimization if required.
+
+---
+
+## Phase 17 - Public JSON Export API Implementation
+
+**Implementation date:** December 25, 2026
+
+**Implementation status:** Implemented and locally verified
+
+**Development branch:** feature/backend-workflow
+
+### 1. Endpoint
+
+GET /api/items/export
+
+The endpoint allows anonymous public users to download
+published city decision records in JSON format.
+
+Authentication and CSRF tokens are not required for this
+read-only public endpoint.
+
+### 2. Supported Search Filters
+
+The export endpoint supports the same optional query
+parameters as the public search endpoint:
+
+| Parameter | Type | Description |
+|---|---|---|
+| keyword | String | Matches item title, topic or evidence excerpt |
+| city | String | Case-insensitive city match |
+| topic | String | Case-insensitive topic match |
+| meetingDate | LocalDate | Meeting date in YYYY-MM-DD format |
+| decisionStatus | String | Supported decision status value |
+
+All supplied filters are combined using AND conditions.
+
+Keyword matching is case-insensitive. SQL wildcard
+characters are escaped by the shared search filter logic.
+
+When no filters are supplied, all published items are
+included in the export.
+
+Draft items are excluded from all public exports.
+
+### 3. HTTP Response
+
+Successful requests return HTTP 200 with the following
+response headers:
+
+Content-Type: application/json
+
+Content-Disposition: attachment; filename="city-decisions.json"
+
+The suggested download filename is city-decisions.json.
+
+### 4. JSON Response Structure
+
+The export response contains:
+
+- totalResults: Number of exported items.
+- items: Array of complete public item detail responses.
+
+Each exported item includes:
+
+- id
+- meetingId
+- city
+- meetingDate
+- officialItemNumber
+- title
+- topic
+- decisionStatus
+- publicationState
+- decisionSummary
+- residentGuidanceUrl
+- evidence
+
+Each supporting evidence record includes:
+
+- id
+- documentId
+- officialUrl
+- pageOrSection
+- excerpt
+- sourceType
+
+Internal storage paths, PDF storage keys and reviewer-only
+information are not included in the public response DTO.
+
+When no records match the supplied filters, the endpoint
+returns HTTP 200 with the following response:
+
+```json
+{
+    "totalResults": 0,
+    "items": []
+}
+```
+
+### 5. Example Requests
+
+Export all published items:
+
+GET /api/items/export
+
+Export published items for Dublin:
+
+GET /api/items/export?city=Dublin
+
+Export items matching a keyword:
+
+GET /api/items/export?keyword=storm
+
+Export published items with approved decision status:
+
+GET /api/items/export?decisionStatus=approved
+
+Export using combined filters:
+
+GET /api/items/export?city=Dublin&decisionStatus=approved
+
+### 6. Implementation Components
+
+The following components were created or extended:
+
+- PublicItemExportResponse.java
+- PublicItemService.java
+- PublicItemController.java
+- PublicItemExportServiceTest.java
+
+PublicItemExportResponse provides an immutable item list
+and validates that totalResults matches the list size.
+
+PublicItemService.exportItems() reuses the existing
+findPublishedItems() and toDetailResponse() methods.
+
+The existing PublicItemSpecification is reused to ensure
+consistent filtering and publication rules between public
+search and JSON export.
+
+No new repository queries, database migrations or security
+configuration changes were required.
+
+### 7. Validation and Error Handling
+
+The export endpoint reuses existing public search
+validation and centralized exception handling.
+
+Invalid decision status values and invalid meeting dates
+return HTTP 400.
+
+Existing search filter length restrictions also apply
+to the export endpoint.
+
+Valid requests with no matching records return HTTP 200
+with an empty items array.
+
+### 8. Automated Verification
+
+Production compilation:
+
+- Production source files: 88
+- Compilation result: BUILD SUCCESS
+- Compilation errors: 0
+
+Targeted automated test class:
+
+PublicItemExportServiceTest
+
+Test execution results:
+
+- Tests executed: 9
+- Tests passed: 9
+- Failures: 0
+- Errors: 0
+- Skipped: 0
+- Build result: BUILD SUCCESS
+
+The automated tests cover:
+
+- Complete public item detail mapping.
+- Specification-based repository delegation.
+- Empty export responses.
+- Optional null fields.
+- Multiple supporting evidence records.
+- Null search filter rejection.
+- Immutable export lists.
+- Inconsistent result count rejection.
+- Null export list rejection.
+
+### 9. Runtime Verification
+
+The export endpoint was verified against the local
+Spring Boot application on port 8080 using the PostgreSQL
+city_decisions_tracker_integration database.
+
+Consolidated runtime results:
+
+- Total checks: 24
+- Passed: 24
+- Failed: 0
+
+Verified behaviour:
+
+1. Anonymous HTTP 200 access.
+2. JSON content type.
+3. Correct download filename.
+4. Published item inclusion.
+5. Draft item exclusion.
+6. Published-only records.
+7. Accurate result count.
+8. Meeting ID inclusion.
+9. Decision summary inclusion.
+10. Resident guidance URL inclusion.
+11. Supporting evidence inclusion.
+12. Official source URL inclusion.
+13. Keyword filtering.
+14. Evidence keyword filtering.
+15. City filtering.
+16. Topic filtering.
+17. Meeting date filtering.
+18. Decision status filtering.
+19. Combined filter behaviour.
+20. Incompatible filters returning an empty response.
+21. Empty export response.
+22. Search and export result consistency.
+23. Invalid decision status rejection.
+24. Invalid meeting date rejection.
+
+### 10. Temporary Test Data Cleanup
+
+Runtime test identifier: 1798214370468
+
+Temporary records:
+
+- Published item ID: 7
+- Draft item ID: 8
+- Evidence ID: 6
+
+The temporary records were removed using a guarded
+PostgreSQL transaction.
+
+Cleanup verification:
+
+- Remaining temporary items: 0
+- Remaining temporary evidence: 0
+- Existing document ID 1: Preserved
+
+No official documents, meetings, PDF files or extracted
+document pages were targeted for deletion.
+
+### 11. Outstanding Considerations
+
+- Complete backend regression testing.
+- Frontend integration of the JSON download functionality.
+- Browser-based download verification.
+- Large-export performance and memory usage evaluation.
+- Potential bulk evidence retrieval optimization.
+
+The current export implementation retrieves supporting
+evidence separately for each exported item.
+
+The endpoint currently returns an unpaginated JSON
+response, consistent with the initial export design.
+
+The targeted automated and runtime tests passed.
+Full system integration and regression verification
+remain scheduled for Phase 18.
+
+### 12. Completion Status
+
+Phase 17 backend implementation, targeted automated
+testing, runtime verification and temporary data cleanup
+have been completed successfully.
+
+The public search, public item detail and JSON export
+endpoints are now implemented and locally verified.
+
+---

@@ -6,6 +6,7 @@ import com.citytracker.dto.PublicItemDetailResponse;
 import com.citytracker.dto.PublicItemListResponse;
 import com.citytracker.dto.PublicItemSummaryResponse;
 import com.citytracker.dto.PublicSearchFilter;
+import com.citytracker.dto.PublicItemExportResponse;
 import com.citytracker.specification.PublicItemSpecification;
 
 import com.citytracker.entity.Evidence;
@@ -52,6 +53,19 @@ public class PublicItemService {
                         .toList();
 
         return PublicItemListResponse.of(items);
+    }
+
+    public PublicItemExportResponse exportItems(
+            PublicSearchFilter filter
+    ) {
+
+        List<PublicItemDetailResponse> items =
+                findPublishedItems(filter)
+                        .stream()
+                        .map(this::toDetailResponse)
+                        .toList();
+
+        return PublicItemExportResponse.of(items);
     }
 
     // Retrieve details of a published item.
