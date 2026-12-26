@@ -2,13 +2,16 @@
 
 Frontend (Sam) | Backend (Edward) | Database (Michael)
 
-Version: 1.4
+Version: 1.5
 Last Updated: December 25, 2026
-Status: Backend Phases 12-17 implemented and locally verified; final system integration and regression testing in progress
-
+Status: Integrated application locally verified; coordinated team acceptance pending
 ---
 
-This documentation revision consolidates the Database V2 foundation, frontend integration and backend API implementation through Phase 17. Final regression testing, frontend compatibility verification and coordinated team acceptance remain pending.
+This documentation revision consolidates the Database V2 foundation, frontend integration, backend API implementation through Phase 17, and Phase 18 local system integration verification.
+
+The integrated reviewer workflow, evidence management, decision status validation, publication, public search, item details, JSON export and access control have been locally verified.
+
+Coordinated team acceptance, outstanding source provenance confirmation and final deployment verification remain pending.
 
 ## 1. Purpose and Scope
 
@@ -3049,21 +3052,27 @@ document pages were targeted for deletion.
 
 ### 11. Outstanding Considerations
 
-- Complete backend regression testing.
+The following considerations were addressed during
+Phase 18 local system integration:
+
+- Backend regression testing.
 - Frontend integration of the JSON download functionality.
-- Browser-based download verification.
+- Browser-based JSON download verification.
+- Search and export result consistency.
+- Published record inclusion and draft record exclusion.
+- UTF-8 character preservation in exported JSON files.
+
+Remaining considerations:
+
 - Large-export performance and memory usage evaluation.
 - Potential bulk evidence retrieval optimization.
+- Coordinated team acceptance and deployment verification.
 
 The current export implementation retrieves supporting
 evidence separately for each exported item.
 
 The endpoint currently returns an unpaginated JSON
 response, consistent with the initial export design.
-
-The targeted automated and runtime tests passed.
-Full system integration and regression verification
-remain scheduled for Phase 18.
 
 ### 12. Completion Status
 
@@ -3075,3 +3084,213 @@ The public search, public item detail and JSON export
 endpoints are now implemented and locally verified.
 
 ---
+
+## Phase 18 — Final System Integration and Verification
+
+**Verification Date:** December 25, 2026
+
+**Integration Branch:** `integration/final-system-testing`
+
+**Integration Merge Commit:** `2bade6e`
+
+### 1. Objective
+
+Phase 18 consolidates the frontend, backend and Database V2 implementations into an integrated application and verifies the complete reviewer and public workflows before coordinated team acceptance.
+
+### 2. Integration Environment
+
+- Java 21
+- Spring Boot
+- PostgreSQL 17.12
+- Maven Wrapper
+- Windows 11
+- Integrated application running on port 8080
+- Integration database: `city_decisions_tracker_integration`
+- Isolated automated testing database: `city_decisions_tracker_test`
+- Same-origin frontend and backend communication
+- Separate automated testing and application PDF storage directories
+
+### 3. Branch Integration
+
+The frontend and backend implementations were consolidated into the `integration/final-system-testing` branch.
+
+The integration preserved the Database V2 foundation, frontend navigation, authentication, PDF processing and backend workflow implementations through Phase 17.
+
+API contract merge conflicts were resolved during integration.
+
+### 4. Backend Regression Testing
+
+The initial full backend regression test produced the following results:
+
+| Metric | Result |
+|---|---:|
+| Total tests | 317 |
+| Passed | 313 |
+| Failures | 0 |
+| Errors | 0 |
+| Skipped | 4 |
+| Build status | SUCCESS |
+
+The four skipped tests belonged to the Dublin fixture integration test class and required the `CITY_TRACKER_FIXTURE_DIR` environment variable.
+
+The initial regression run completed successfully with no test failures or errors.
+
+#### Dublin Fixture Integration Verification
+
+After configuring the `CITY_TRACKER_FIXTURE_DIR` environment variable, the four previously skipped tests were executed separately.
+
+| Metric | Result |
+|---|---:|
+| Tests executed | 4 |
+| Passed | 4 |
+| Failures | 0 |
+| Errors | 0 |
+| Skipped | 0 |
+| Build status | SUCCESS |
+| Execution time | 3.787 seconds |
+
+The fixture tests verified:
+
+- Official Dublin agenda extraction: 7 pages.
+- Official Dublin minutes extraction: 4 pages.
+- Independent storage of both official PDFs.
+- Reuse of identical PDF content.
+
+Combined verification results across the two test runs:
+
+- Total distinct tests passed: 317 of 317.
+- Failures: 0.
+- Errors: 0.
+- Outstanding skipped tests: 0.
+
+The frontend automated integration checks also passed all six tests, with no failures or skipped tests.
+
+### 5. Frontend and Backend Integration
+
+The following integrated capabilities were verified through the browser:
+
+- Reviewer authentication and protected page access.
+- Existing reviewer record selection.
+- Draft item creation and editing.
+- Official document selection.
+- Extracted PDF page inspection.
+- Supporting evidence creation and display.
+- Decision status validation.
+- Item publication.
+- Public search and filtering.
+- Public item detail display.
+- Official source link presentation.
+- JSON file download.
+- Automatic return to draft following modification of a published item.
+
+### 6. End-to-End Reviewer Workflow
+
+A temporary integration test record was created using the Dublin City Council meeting agenda dated December 1, 2026.
+
+Test record identifiers:
+
+- Item ID: 9
+- Meeting ID: 1
+- Document ID: 1
+- Evidence ID: 7
+- Official item number: E2E-TEST-20261225-01
+- Title: Integration Test — Winter Storm Preparation
+- Topic: Emergency Preparedness Test
+
+Supporting evidence was obtained from Page 5, Item 8.2 of the agenda.
+
+The reviewer workflow demonstrated:
+
+1. Creation of an unpublished draft.
+2. Addition of supporting agenda evidence.
+3. Rejection of an unsupported Approved decision status.
+4. Successful update to Scheduled.
+5. Successful publication.
+6. Public visibility of the published item.
+7. Automatic return to draft following modification.
+8. Exclusion of the draft from public search and export.
+
+The agenda establishes that the item was scheduled for consideration. It does not establish a final council decision.
+
+### 7. Public Search and JSON Export
+
+Browser-based verification confirmed:
+
+- Anonymous access to public search.
+- Successful keyword, city and decision status filtering.
+- Correct display of matching published records.
+- Accurate search result counts.
+- Empty results for incompatible filters.
+- Successful navigation to public item details.
+- Supporting evidence and official source presentation.
+- Successful JSON file download.
+- Consistency between search and export results.
+- Exclusion of unpublished records.
+- Correct empty JSON export responses.
+- Preservation of UTF-8 characters.
+
+The exported JSON correctly included meeting information, decision status, publication state, decision summary, supporting evidence and official source URLs.
+
+### 8. Security and Access Control
+
+Anonymous endpoint verification produced the following results:
+
+| Endpoint | HTTP Status | Result |
+|---|---:|---|
+| GET /api/reviewer/items | 401 | PASS |
+| GET /api/documents | 401 | PASS |
+| GET /api/documents/1/pages | 401 | PASS |
+| GET /api/items | 200 | PASS |
+| GET /api/items/export | 200 | PASS |
+| GET /api/items/9 (while draft) | 404 | PASS |
+
+These checks confirmed that reviewer resources require authentication while published public resources remain accessible without authentication.
+
+Unpublished item details are not exposed through the public API.
+
+### 9. CSRF Token Handling
+
+An HTTP 403 authorization or CSRF error was encountered during browser-based reviewer testing.
+
+The shared frontend API request handler, login handler and logout handler were inspected during integration testing. Existing CSRF token retrieval, caching and invalidation mechanisms were confirmed in the inspected code. No CSRF-specific code modification was made during Phase 18.
+
+Reviewer operations subsequently succeeded during the observed workflow.
+
+The precise root cause of the earlier error has not been conclusively established. Coordinated verification of session expiration and CSRF token lifecycle behaviour remains advisable.
+
+CSRF protection remains enabled.
+
+### 10. Temporary Test Data Cleanup
+
+The temporary end-to-end integration test records were removed using a guarded PostgreSQL transaction.
+
+Cleanup results:
+
+- One temporary evidence record deleted.
+- One temporary item record deleted.
+- Transaction committed successfully.
+
+The cleanup targeted item ID 9 and its associated test evidence.
+
+Official documents, meetings, stored PDF files and extracted document pages were not targeted for deletion.
+
+### 11. Outstanding Considerations
+
+- Coordinated team acceptance.
+- Independent database and official source provenance confirmation.
+- Final deployment and shared environment verification.
+- Large-export performance and memory usage evaluation.
+- Concurrent modification and duplicate submission considerations.
+- Further CSRF token lifecycle verification.
+- Frontend responsiveness and evidence table column presentation improvements.
+- Final documentation and handover approval.
+
+### 12. Completion Status
+
+The integrated application has successfully demonstrated the core reviewer and public workflows in the local development environment.
+
+The frontend, backend and database components have demonstrated functional interoperability.
+
+Local verification does not constitute final production readiness or coordinated team acceptance.
+
+Final approval remains subject to joint verification by the frontend, backend and database team members and the project coordinator.

@@ -2,8 +2,8 @@
 
 const API_BASE_URL = "/api";
 
-// Enable only after the corresponding backend controllers are integrated.
-const ITEM_API_AVAILABLE = false;
+// Item, evidence, publication, public search and export APIs are integrated.
+const ITEM_API_AVAILABLE = true;
 
 const LOGIN_URL = "login.html";
 

@@ -695,34 +695,151 @@ initial project scope:
 
 ## Project Status
 
-### Sprint Week 1 — Implementation ready for live verification
+**Last Updated:** December 25, 2026
 
-- Agreed data fields, decision status rules and Database V2 design are documented in the [API contract](API_Contract.md).
-- Frontend integration is implemented for reviewer authentication, PDF upload, extraction status, duplicate feedback and page retrieval.
-- Michael confirmed the database/backend foundation is ready. The V2-compatible Dublin seed SQL is included.
-- All six mocked frontend tests passed. These tests are not live database or browser-to-storage verification.
-- Integrated code is on `feature/frontend`; main remains unchanged by this frontend integration.
+**Current Status:** Integrated application locally verified; coordinated team acceptance pending.
 
-### Remaining Sprint Week 1 task
+**Integration Branch:** `integration/final-system-testing`
 
-Coordinate a time for the live end-to-end upload-to-storage test in an agreed test environment:
+### Sprint Week 1 — Foundation Implementation
 
-| Team member | Assigned role |
-| --- | --- |
-| Edward — Backend | Verify backend API communication, authentication, upload and page retrieval. |
-| Michael — Database | Verify database persistence and Dublin fixture records in the test environment. |
-| Sam — Frontend | Perform PDF upload and retrieval through the frontend and capture supporting evidence. |
+The foundational frontend, backend and database components have been implemented.
 
-Follow the browser smoke-test procedure above. Review the changes and merge into main after successful verification and team approval. Firebase currently hosts the static frontend preview only; use the same-origin Spring Boot setup for live integration.
+Completed capabilities include:
 
-### Sprint Week 2 — Remaining development
+- Database V2 schema and Flyway migrations.
+- Reviewer authentication and session management.
+- CSRF protection.
+- Official PDF document upload.
+- SHA-256 duplicate content detection.
+- Document identity and content conflict validation.
+- Shared PDF content storage.
+- PDF text extraction by page.
+- Windows-compatible PDF storage.
+- Official document and meeting association management.
 
-- Implement and integrate reviewer item/evidence management and publication.
-- Implement and integrate public published search, item details and JSON export.
-- Complete first-time user and end-to-end workflow testing.
-- Deploy the demo to staging and prepare final demonstration evidence.
+Local Dublin fixture reconciliation was performed in an isolated environment. Independent database reconciliation and outstanding official source provenance confirmation remain subject to coordinated team verification.
 
----
+### Sprint Week 2 — Reviewer and Public Workflows
+
+The core reviewer and public workflows have been implemented.
+
+Completed capabilities include:
+
+- Reviewer document retrieval.
+- Draft decision record creation and editing.
+- Supporting evidence management.
+- Centralized decision status validation.
+- Evidence-supported item publication.
+- Automatic return to draft following changes to published records.
+- Public search with dynamic filters.
+- Published item detail display.
+- Official evidence and source link presentation.
+- Public JSON export.
+- Published-only public access.
+
+### Phase 18 — Final System Integration
+
+The frontend and backend implementations have been consolidated into the integration branch while preserving the Database V2 foundation.
+
+Local verification included:
+
+- Backend regression testing.
+- Frontend and backend API interoperability.
+- Browser-based reviewer workflow testing.
+- PDF page inspection and supporting evidence creation.
+- Rejection of unsupported decision statuses.
+- Successful item publication.
+- Public search and filtering.
+- Public item detail presentation.
+- Browser-based JSON file downloads.
+- UTF-8 character preservation.
+- Draft record exclusion from public search and export.
+- Reviewer endpoint access restrictions.
+- Temporary integration test data cleanup.
+
+### Backend Regression Results
+
+The initial full backend regression run produced:
+
+| Metric | Result |
+|---|---:|
+| Total tests | 317 |
+| Passed | 313 |
+| Failures | 0 |
+| Errors | 0 |
+| Skipped | 4 |
+| Build status | SUCCESS |
+
+The four skipped tests required configuration of the Dublin fixture directory.
+
+Detailed implementation and verification information is maintained in `API_Contract.md`.
+
+#### Dublin Fixture Integration Verification
+
+After configuring the `CITY_TRACKER_FIXTURE_DIR` environment variable, the four previously skipped tests were executed separately.
+
+| Metric | Result |
+|---|---:|
+| Tests executed | 4 |
+| Passed | 4 |
+| Failures | 0 |
+| Errors | 0 |
+| Skipped | 0 |
+| Build status | SUCCESS |
+| Execution time | 3.787 seconds |
+
+The fixture tests verified:
+
+- Official Dublin agenda extraction: 7 pages.
+- Official Dublin minutes extraction: 4 pages.
+- Independent storage of both official PDFs.
+- Reuse of identical PDF content.
+
+Combined verification results across the two test runs:
+
+- Total distinct tests passed: 317 of 317.
+- Failures: 0.
+- Errors: 0.
+- Outstanding skipped tests: 0.
+
+The frontend automated integration checks also passed all six tests, with no failures or skipped tests.
+
+### Local Integration Verification
+
+The integrated application demonstrated the core end-to-end workflow:
+
+1. Reviewer authentication.
+2. Official document selection.
+3. Draft decision record creation.
+4. Supporting evidence inspection and attachment.
+5. Decision status validation.
+6. Item publication.
+7. Public search and item detail access.
+8. JSON export.
+9. Published record modification and return to draft.
+10. Exclusion of unpublished records from public access.
+
+Temporary end-to-end test records were removed following verification.
+
+### Outstanding Tasks Before Final Acceptance
+
+- Coordinated frontend, backend and database team acceptance.
+- Independent official source provenance confirmation.
+- Shared environment and final deployment verification.
+- Further CSRF token lifecycle verification.
+- Frontend responsiveness and presentation improvements.
+- Large-export performance evaluation.
+- Concurrent modification and duplicate submission considerations.
+- Final documentation and project handover approval.
+
+### Overall Project Readiness
+
+The core application functionality has been implemented and locally verified.
+
+The project is ready for coordinated team review and acceptance testing.
+
+Local verification does not constitute final production readiness or formal project approval.
 
 ## Project Deliverables
 
