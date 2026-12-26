@@ -7,6 +7,8 @@ import org.springframework.validation.BindException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -115,6 +117,124 @@ public class GlobalExceptionHandler {
             DocumentNotFoundException exception) {
         return buildResponse(HttpStatus.NOT_FOUND, "NOT_FOUND", exception.getMessage(), null);
     }
+
+
+    @ExceptionHandler(ItemNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleItemNotFound(
+            ItemNotFoundException exception) {
+
+        return buildResponse(
+                HttpStatus.NOT_FOUND,
+                "NOT_FOUND",
+                exception.getMessage(),
+                null
+        );
+    }
+
+    @ExceptionHandler(MeetingNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleMeetingNotFound(
+            MeetingNotFoundException exception) {
+
+        return buildResponse(
+                HttpStatus.NOT_FOUND,
+                "NOT_FOUND",
+                exception.getMessage(),
+                null
+        );
+    }
+
+    @ExceptionHandler(ItemConflictException.class)
+    public ResponseEntity<ApiErrorResponse> handleItemConflict(
+            ItemConflictException exception) {
+
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                "ITEM_CONFLICT",
+                exception.getMessage(),
+                null
+        );
+    }
+
+    @ExceptionHandler(InvalidItemRequestException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidItemRequest(
+            InvalidItemRequestException exception) {
+
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                "VALIDATION_ERROR",
+                exception.getMessage(),
+                null
+        );
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidJson(
+            HttpMessageNotReadableException exception) {
+
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                "VALIDATION_ERROR",
+                "The request body contains invalid or malformed JSON values.",
+                null
+        );
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidParameter(
+            MethodArgumentTypeMismatchException exception) {
+
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                "VALIDATION_ERROR",
+                "Invalid value for parameter: " + exception.getName(),
+                null
+        );
+    }
+
+    @ExceptionHandler(EvidenceNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleEvidenceNotFound(
+            EvidenceNotFoundException exception) {
+
+        return buildResponse(
+                HttpStatus.NOT_FOUND,
+                "NOT_FOUND",
+                exception.getMessage(),
+                null
+        );
+    }
+
+    @ExceptionHandler(InvalidEvidenceRequestException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidEvidenceRequest(
+            InvalidEvidenceRequestException exception) {
+
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                "VALIDATION_ERROR",
+                exception.getMessage(),
+                null
+        );
+    }
+
+
+
+    @ExceptionHandler(InsufficientEvidenceException.class)
+    public ResponseEntity<ApiErrorResponse>
+    handleInsufficientEvidence(
+            InsufficientEvidenceException exception) {
+
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                "INSUFFICIENT_EVIDENCE",
+                exception.getMessage(),
+                Map.of(
+                        "decisionStatus",
+                        "Supporting evidence is required for status: "
+                                + exception.getDecisionStatus()
+                                .getValue()
+                )
+        );
+    }
+
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleUnexpected(Exception exception) {

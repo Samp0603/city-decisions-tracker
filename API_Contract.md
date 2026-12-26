@@ -2,11 +2,16 @@
 
 Frontend (Sam) | Backend (Edward) | Database (Michael)
 
-Version: 1.3
-Last Updated: December 17, 2026
-Status: Database V2 endpoint alignment — frontend integration proposed; live verification pending
-
+Version: 1.6
+Last Updated: December 26, 2026
+Status: Isolated browser smoke and regression suite verified. Live Flyway reconciliation requires approval.
 ---
+
+This documentation revision consolidates the Database V2 foundation, frontend integration, backend API implementation through Phase 17, and Phase 18 local system integration verification.
+
+The integrated reviewer workflow, evidence management, decision status validation, publication, public search, item details, JSON export and access control have been locally verified.
+
+Coordinated team acceptance, outstanding source provenance confirmation and final deployment verification remain pending.
 
 ## 1. Purpose and Scope
 
@@ -137,7 +142,7 @@ data integrity.
 - Display PDF extraction results.
 - Display duplicate PDF feedback.
 - Implement decision summary input and display.
-- Implement evidence document filtering.
+- Implement evidence document selection and source provenance; allow relevant cross-meeting evidence.
 - Conduct first-time user testing.
 - Conduct frontend and workflow testing.
 - Maintain frontend documentation.
@@ -463,9 +468,9 @@ Database Column: decision_summary
 
 Java Data Type: String
 
-Proposed PostgreSQL Data Type: VARCHAR(2000)
+Agreed PostgreSQL Data Type: VARCHAR(2000)
 
-Proposed Maximum Length: 2000 characters
+Agreed Maximum Length: 2000 characters
 
 Required: No
 
@@ -490,7 +495,7 @@ Requirements:
 The frontend will submit null when the summary
 field is left empty.
 
-The proposed field must be supported by:
+The agreed field is supported by the integrated item APIs:
 
 - POST /api/reviewer/items
 - PUT /api/reviewer/items/{id}
@@ -507,7 +512,13 @@ responses if agreed upon during integration.
 
 All endpoint paths below are relative to /api.
 
-**Implementation snapshot (backend commit `5439ec04`):** `AuthController` implements all four authentication endpoints and `DocumentController` implements upload and page retrieval. The remaining endpoints are contract targets, not implemented routes on this branch. DTOs or database tables alone do not establish API availability.
+
+**Implementation snapshot (branch `feature/backend-workflow`):** `AuthController` implements all four authentication endpoints. `DocumentController` implements PDF upload, document listing, individual document metadata retrieval and extracted page retrieval. `ReviewerItemController` implements reviewer item listing, individual item retrieval, draft creation and item updates.
+
+Document and reviewer item endpoints require reviewer authentication. State-changing requests require valid CSRF tokens.
+
+Evidence management and publication endpoints are implemented and tested.
+Public search, public item detail and JSON export endpoints are implemented and locally verified.
 
 ### Authentication
 
@@ -523,35 +534,44 @@ All endpoint paths below are relative to /api.
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | POST | /documents | Upload PDF (implemented) |
-| GET | /documents | Retrieve documents (planned) |
-| GET | /documents/{id} | Retrieve document information (planned) |
+| GET | /documents | Retrieve documents (implemented) |
+| GET | /documents/{id} | Retrieve document information (implemented) |
 | GET | /documents/{id}/pages | Retrieve extracted PDF pages (implemented) |
 
-### Private Reviewer — Items (planned)
+
+### Private Reviewer — Items
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| GET | /reviewer/items | Retrieve reviewer records |
-| POST | /reviewer/items | Create draft |
-| GET | /reviewer/items/{id} | Retrieve individual record |
-| PUT | /reviewer/items/{id} | Update record |
-| POST | /reviewer/items/{id}/publish | Publish record |
+| GET | /reviewer/items | Retrieve reviewer records (implemented) |
+| POST | /reviewer/items | Create draft (implemented) |
+| GET | /reviewer/items/{id} | Retrieve individual record (implemented) |
+| PUT | /reviewer/items/{id} | Update record (implemented) |
+| POST | /reviewer/items/{id}/publish | Publish record (implemented and tested) |
 
-### Private Reviewer — Evidence (planned)
+Reviewer item listing supports optional `meetingId` and `publicationState` filters, individually or together.
+
+New items default to `draft` publication state and `not_verified` decision status when no decision status is supplied.
+
+Duplicate official item numbers within the same meeting return HTTP 409 with error code `ITEM_CONFLICT`.
+
+General item updates cannot publish records. The current implementation returns modified published records to draft while preserving the publication state of unchanged records. This behaviour remains subject to team confirmation.
+
+### Private Reviewer — Evidence
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| POST | /reviewer/items/{id}/evidence | Add evidence |
-| PUT | /reviewer/items/{id}/evidence/{evidenceId} | Update evidence |
-| DELETE | /reviewer/items/{id}/evidence/{evidenceId} | Remove evidence |
+| POST | /reviewer/items/{id}/evidence | Add evidence (implemented) |
+| PUT | /reviewer/items/{id}/evidence/{evidenceId} | Update evidence (implemented) |
+| DELETE | /reviewer/items/{id}/evidence/{evidenceId} | Remove evidence (implemented) |
 
-### Public (planned)
+### Public
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| GET | /items | Search published records |
-| GET | /items/{id} | Retrieve published item details |
-| GET | /items/export | Export published records |
+| GET | /items | Search published records (implemented) |
+| GET | /items/{id} | Retrieve published item details (implemented) |
+| GET | /items/export | Export published records (implemented) |
 
 All document and reviewer endpoints require
 authorized reviewer access.
@@ -741,13 +761,28 @@ Document record was returned.
 The frontend will display duplicate PDF feedback
 and use the returned documentId and meetingId.
 
-The implementation returns 200 for an existing association and 201 for a new association. `duplicate` is true when the association, database content or verified stored bytes were reused. It does not mean that the returned document ID is necessarily an existing association. Both conflict mappings are implemented in GlobalExceptionHandler; live verification remains pending for this frontend integration.
+The implementation returns 200 for an existing association and 201 for a new association. `duplicate` is true when the association, database content or verified stored bytes were reused. It does not mean that the returned document ID is necessarily an existing association. Both conflict mappings are covered by backend tests. The official Dublin PDFs have not yet been submitted through the HTTP endpoint in the primary workspace.
 
 ---
 
 ## 13. Document Retrieval
 
-**Planned:** neither document-list nor document-detail GET routes are implemented at this snapshot. Use the upload response's `documentId` and the implemented `/documents/{documentId}/pages` endpoint for page inspection and status refresh. Do not request the planned detail route for refresh.
+
+**Implemented:** document-list and document-detail GET routes are available to authenticated reviewers.
+
+- `GET /api/documents` retrieves all documents, ordered by document ID.
+- `GET /api/documents?meetingId={meetingId}` retrieves documents associated with a specific meeting.
+- `GET /api/documents/{documentId}` retrieves individual document metadata.
+- `GET /api/documents/{documentId}/pages` retrieves extracted PDF pages and extraction status.
+
+Document listing returns HTTP 200 with `totalResults` and `documents`. If no matching documents exist, an empty list is returned.
+
+Individual document retrieval returns HTTP 200 for an existing document and HTTP 404 with error code `NOT_FOUND` for a nonexistent document.
+
+Unauthenticated requests return HTTP 401.
+
+Document metadata responses do not expose internal storage paths or PDF content hashes.
+
 
 ### Retrieve Documents
 
@@ -932,7 +967,7 @@ Requirements:
 - General item updates must not publish a record.
 - Decision status must be supported by official evidence.
 - Optional decisionSummary values may be null.
-- The proposed summary limit is 2000 characters.
+- The agreed summary limit is 2000 characters.
 
 The proposed editing workflow returns a published
 record to draft when its item information or
@@ -1070,6 +1105,174 @@ Evidence changes must not leave a published item
 with an unsupported decision status.
 
 The backend must revalidate affected records.
+
+
+### Evidence Management — Backend Implementation Status
+
+Implementation branch: `feature/backend-workflow`
+
+Implementation date: December 23, 2026
+
+Status: Implemented and verified through focused API
+and service-level unit testing.
+
+#### Implemented Endpoints
+
+| Method | Endpoint | Success Status |
+| --- | --- | --- |
+| POST | /api/reviewer/items/{id}/evidence | 201 |
+| PUT | /api/reviewer/items/{id}/evidence/{evidenceId} | 200 |
+| DELETE | /api/reviewer/items/{id}/evidence/{evidenceId} | 200 |
+
+#### Implemented Backend Components
+
+- SourceType enum
+- EvidenceRequest DTO
+- EvidenceResponse DTO (existing)
+- EvidenceRepository ownership-aware queries
+- ReviewerEvidenceService
+- ReviewerEvidenceController
+- EvidenceNotFoundException
+- InvalidEvidenceRequestException
+- GlobalExceptionHandler extensions
+- ReviewerEvidenceServiceTest
+
+#### Request Validation
+
+- documentId is mandatory and must be positive.
+- pageOrSection is mandatory and limited to 50 characters.
+- excerpt is mandatory and must not be blank.
+- sourceType is mandatory and must contain a supported value.
+- Leading and trailing whitespace is removed from
+  pageOrSection and excerpt.
+- officialUrl is derived from the associated Document record.
+- itemId is obtained from the endpoint path.
+
+Supported sourceType values:
+
+- agenda
+- staff_report
+- minutes
+- official_discussion_record
+- official_action_record
+
+#### Evidence Integrity and Ownership
+
+- The referenced item must exist.
+- The referenced document must exist.
+- Evidence ownership is verified before update or deletion.
+- Evidence belonging to another item returns HTTP 404.
+- Multiple evidence records per item are supported.
+- Cross-meeting evidence references are permitted.
+- Manual evidence entry remains supported.
+- Evidence and associated item changes execute within
+  the same database transaction.
+
+#### Decision Status Revalidation
+
+Actual evidence modifications trigger decision status
+revalidation.
+
+The current implementation checks whether potentially
+qualifying evidence remains, using the following
+source-type eligibility rules:
+
+| Decision Status | Potentially Qualifying Source Types |
+| --- | --- |
+| scheduled | agenda |
+| recommended | staff_report |
+| discussed | minutes, official_discussion_record |
+| approved | minutes, official_action_record |
+| not_verified | No specific source type required |
+
+If no potentially qualifying evidence remains, the
+decision status is downgraded to not_verified.
+
+Adding evidence does not automatically promote a
+decision status.
+
+Published items return to draft when their evidence
+is added, modified or removed.
+
+An unchanged evidence update preserves the existing
+publication state.
+
+Source-type eligibility does not establish the accuracy,
+relevance or meaning of an evidence excerpt.
+
+Human reviewer verification remains mandatory before
+publication.
+
+The automatic downgrade and return-to-draft policies
+are implemented and remain subject to team confirmation.
+
+#### Error Handling
+
+| Scenario | HTTP Status | Error Code |
+| --- | --- | --- |
+| Invalid evidence request | 400 | VALIDATION_ERROR |
+| Invalid source type | 400 | VALIDATION_ERROR |
+| Invalid resource identifier | 400 | VALIDATION_ERROR |
+| Item not found | 404 | NOT_FOUND |
+| Document not found | 404 | NOT_FOUND |
+| Evidence not found | 404 | NOT_FOUND |
+| Incorrect evidence ownership | 404 | NOT_FOUND |
+
+Existing reviewer authentication and CSRF protection
+apply to all evidence management endpoints.
+
+#### Verification Results
+
+Verification date: December 23, 2026
+
+Environment:
+
+- Java 21
+- Spring Boot
+- PostgreSQL 17
+- Local integration backend on port 8080
+- Database: city_decisions_tracker_integration
+
+Results:
+
+| Verification | Result |
+| --- | --- |
+| Production compilation | 75 source files compiled |
+| Manual API checks | 20/20 passed |
+| Evidence service unit tests | 14/14 passed |
+| Total focused checks | 34/34 passed |
+| Failures | 0 |
+| Errors | 0 |
+| Skipped unit tests | 0 |
+| Temporary test items remaining | 0 |
+| Temporary test evidence remaining | 0 |
+
+Verified functionality includes evidence creation,
+modification, deletion, ownership protection,
+cross-meeting references, request validation,
+missing-resource handling, decision status downgrading,
+prevention of automatic status promotion and
+published-to-draft transitions at the service level.
+
+#### Remaining Work and Limitations
+
+- Frontend evidence management integration.
+- Human reviewer verification workflow.
+- Complete publication validation.
+- INSUFFICIENT_EVIDENCE error enforcement.
+- Decision status validation when items are created
+  or updated through the reviewer item APIs.
+- Evidence source classification and semantic accuracy.
+- Concurrent evidence modification protection.
+- Database-level transaction rollback verification.
+- Full regression testing against the latest branch.
+
+The current implementation performs preliminary
+evidence eligibility checks and does not independently
+verify the meaning or accuracy of official evidence.
+
+The successful focused tests do not constitute full
+publication enforcement or complete regression testing.
 
 ---
 
@@ -1627,7 +1830,16 @@ PDF content reuse and replacement conflicts follow §12. The implemented code re
 Duplicate item creation within the same meeting
 must return HTTP 409.
 
-The item and evidence error rules remain planned until their controllers are implemented.
+
+Reviewer item error handling is implemented:
+
+- HTTP 400 — `VALIDATION_ERROR` for invalid request values.
+- HTTP 404 — `NOT_FOUND` for nonexistent items or meetings.
+- HTTP 409 — `ITEM_CONFLICT` for duplicate official item numbers within the same meeting.
+
+Sequential duplicate rejection has been verified. Concurrent duplicate submissions still require database constraint exception handling verification.
+
+Evidence-specific error handling has been implemented and locally verified in Phase 14.
 
 ---
 
@@ -1701,7 +1913,19 @@ information in public error responses.
 
 For local integration, serve the existing `frontend/` directory through Spring Boot using the README startup command. Use `http://localhost:8080/index.html`, not Live Server, so relative `/api` requests, session cookies and CSRF share the same origin.
 
-Current browser workflow: sign in → upload with stableSourceId or meetingSourceUrl → display returned association IDs and duplicate/extraction status → inspect/refresh pages using the returned `documentId` → inspect in Review. Public search, details, JSON export and reviewer item/evidence/publish actions remain unavailable until the corresponding controllers are implemented. `ITEM_API_AVAILABLE` in `frontend/js/api.js` must remain false until document-list and item/evidence/public APIs are integrated and verified. No sample data is substituted for backend results.
+
+Current browser workflow: sign in → upload with stableSourceId or meetingSourceUrl → display returned association IDs and duplicate/extraction status → inspect/refresh pages using the returned `documentId` → inspect in Review.
+
+Document listing, document metadata retrieval, reviewer item listing, individual item retrieval, draft creation and item updates are implemented and verified at the backend API level.
+
+The current frontend is wired to these additional endpoints. Their backend behavior is covered by the isolated regression suite; a manual browser smoke test in the primary workspace remains pending.
+
+Evidence management and publication endpoints are implemented and tested.
+
+Public search, public item details and JSON export have been implemented and locally verified.
+
+`ITEM_API_AVAILABLE` in `frontend/js/api.js` is true for the integrated backend routes. No sample data is substituted for backend results.
+
 
 The frontend uses the Fetch API and relative
 same-origin REST endpoints.
@@ -1783,7 +2007,7 @@ when sending FormData.
 
 ## 30. Frontend Screens
 
-### Public Search — index.html
+### Public Search — search.html
 
 - Search published items.
 - Filter by keyword.
@@ -1953,34 +2177,31 @@ official Dublin council sources.
 
 ## 33. Two-Week Sprint
 
-### Week 1
+### Week 1 — Upload-to-storage milestone
 
-- Establish the application architecture.
-- Agree on API fields and decision status rules.
-- Establish database relationships.
-- Create the GitHub repository.
-- Create separate feature branches.
-- Develop initial frontend screens.
-- Initialize the Spring Boot backend.
-- Establish PostgreSQL database connectivity.
-- Connect document upload to backend storage.
-- Prepare official Dublin council fixtures.
+Official scope: agree on data fields and decision status rules, wire source upload through to storage, and seed the Dublin fixtures.
 
-### Week 2
+- Agreed: API fields, decision status rules and Database V2 design.
+- Implemented: frontend reviewer login, document upload with meeting identity, duplicate feedback and extracted-page retrieval.
+- Included in Database V2: schema/migrations, PDF upload and storage APIs, reviewer authentication and V2-compatible Dublin seed SQL. Michael confirmed that the database/backend foundation is ready.
+- Frontend verification: six mocked frontend tests passed. These do not exercise real PDF storage or PostgreSQL.
 
-- Complete frontend and backend implementation.
-- Implement document processing.
-- Implement item and evidence management.
-- Implement decision summaries.
-- Complete reviewer authentication.
-- Complete publishing functionality.
-- Complete public search and details.
-- Complete JSON export.
-- Perform integration testing.
-- Perform first-time user testing.
-- Perform complete workflow testing.
-- Deploy the application to staging.
-- Prepare the final demonstration.
+**Remaining Week 1 verification:** coordinate a live frontend-to-backend-to-database test together using an agreed disposable test environment.
+
+| Team member | Assigned role in live testing |
+| --- | --- |
+| Edward — Backend | Verify Spring Boot API communication, reviewer authentication, upload and page retrieval responses. |
+| Michael — Database | Verify database persistence and the Dublin fixture/association records in the agreed test environment. |
+| Sam — Frontend | Perform PDF upload, page retrieval and duplicate feedback through the frontend and capture supporting evidence. |
+
+Use the same-origin Spring Boot setup and browser smoke-test procedure in [README.md](README.md). Firebase is a static frontend preview and is not connected to Spring Boot. After successful live verification, review the integrated changes before merging into main.
+
+### Week 2 — Complete the workflow
+
+- Add reviewer item and evidence management, decision summary handling and publication rules.
+- Implement and integrate document list/detail routes, public published search and details, and JSON export.
+- Perform first-time user and complete workflow testing, including published-only access and unsupported approval rejection.
+- Deploy the demo to staging and prepare the final demonstration.
 
 ---
 
@@ -1997,8 +2218,9 @@ https://github.com/Samp0603/city-decisions-tracker
 | main | Shared stable City Decisions Tracker application |
 | computer-basics-recap | Preserved previous internship project |
 | feature/frontend | Sam's frontend development |
-| feature/backend | Proposed backend branch |
-| feature/database | Proposed database branch |
+| feature/backend-initialization | Backend foundation |
+| feature/document-upload | Backend document upload development |
+| feature/database-completion | Database V2 and document/authentication API foundation |
 
 Backend and database branch names may be adjusted
 by their respective developers.
@@ -2064,7 +2286,11 @@ The following are outside the initial project scope:
 
 ## 37. Contract Approval and Outstanding Decisions
 
-Implementation status is based on the source of `feature/database-completion` at commit `5439ec04`; source alignment does not constitute a new end-to-end test result. The frontend integration changes do not modify the database or backend implementation.
+Implementation status reflects Database V2 and PDF/authentication work through `c2eed67`, the local V3 reconciliation work in the primary workspace, and the integrated item/evidence/public APIs and frontend changes from `bce67c5`.
+
+The full backend Maven suite passed in a fresh disposable PostgreSQL 17.12 cluster with Java 21: 317 tests, zero failures, zero errors and zero skips. The four Dublin fixture tests passed as part of that run. The integrated backend/frontend changes are present as unstaged edits in the primary workspace.
+
+The primary-workspace browser smoke test passed on a disposable database on December 26. It covered reviewer login, official PDF uploads and extraction, draft and evidence creation, publication, public search and detail, and JSON export. Official source provenance confirmation and coordinated team acceptance remain pending. The original database was inspected read-only. Its recorded V3 checksum differs from the current working-tree V3, and its URL normalizer differs from the current definition. See the reconciliation findings in `docs/IMPLEMENTATION_PLAN.md`. The recovery database could not be queried live without an authenticated connection.
 
 ### Agreed Design Directions
 
@@ -2096,31 +2322,32 @@ Implementation status is based on the source of `feature/database-completion` at
 - CSRF protection.
 - Separate feature branches and pull requests.
 
-### Proposed Implementation Details
+### Implemented and Agreed Details
 
-- Apache PDFBox for PDF text extraction.
-- decisionSummary field in the Item entity.
-- VARCHAR(2000) database type.
-- Optional decisionSummary with a NULL default.
-- Live verification of implemented non-conflict duplicate response behavior (HTTP 200/201 and `duplicate` semantics).
-- Return published records to draft when edited.
-- Same-origin frontend hosting through Spring Boot.
-- Consistent 25 MiB PDF upload limit.
+- Apache PDFBox text extraction, SHA-256 duplicate handling and reviewer session authentication are implemented.
+- decisionSummary is agreed as optional VARCHAR(2000) with a NULL default; reviewer item APIs have been implemented and locally verified in Phase 13.
+- Same-origin local frontend hosting through Spring Boot and a 25 MiB PDF upload limit.
+- Remaining published-record editing policy: confirm whether editing returns a record to draft.
 
 ### Outstanding Confirmations
 
-- Live browser verification of reviewer authentication, CSRF, PDF upload and page retrieval on an authorized disposable database.
-- Published record editing behaviour.
-- Live verification of implemented 200/201 duplicate and 409 conflict handling.
-- Implement and integrate planned document list/detail, reviewer item/evidence/publish and public search/detail/export routes. Cross-meeting evidence selection and provenance must be verified when these APIs are available.
-- API/page integration verification that retrieval through `documentId` returns
-  shared pages without a page-row ID.
+- Complete coordinated team browser verification of reviewer authentication, CSRF protection, PDF upload, 200/201 duplicate outcomes, 409 conflict feedback, PDF extraction and page retrieval using the agreed isolated test environment.
+- Verify actual database persistence, physical PDF storage integrity and supporting evidence as part of the coordinated workflow.
+- Document listing/detail, reviewer item management, reviewer evidence management, decision status validation, publication, public search/detail and JSON export backend APIs have been implemented and locally verified through Phases 12–17.
+- Reviewer Item Management verification completed: 20 successful runtime API checks and 14 successful automated service unit tests.
+- Integrate and verify the implemented backend APIs with the frontend, including document selection, reviewer item management, evidence management, publication, public search, item details and JSON export.
+- Confirm cross-meeting evidence selection, official source provenance and evidence accuracy throughout the complete reviewer workflow.
+- Confirm published-record editing behaviour, automatic return to draft and decision status revalidation through the integrated frontend.
+- Verify concurrent duplicate handling and execute the complete backend regression suite in an isolated test environment.
+- Verify that document page retrieval through `documentId` returns shared PDF pages without requiring a page-row ID.
+- Verify public JSON export through the browser, including filter consistency, download behaviour and exclusion of draft records.
+- Evaluate large-export performance and document any remaining implementation limitations.
+- Complete coordinated team acceptance testing and record supporting verification evidence before final integration approval.
 
 ### Final Approval
 
 Database architecture decisions are approved by Michael on 2026-12-16 and
-recorded in `docs/DATABASE_DESIGN_DECISIONS.md`. The inspected auth and document endpoints are implemented; independent browser integration verification remains pending. These contract updates do
-not authorize Database V2 implementation or database changes.
+recorded in `docs/DATABASE_DESIGN_DECISIONS.md`. Authentication, document, reviewer item/evidence, publication and public item endpoints are implemented. Primary-workspace browser verification passed on a disposable database. Live Flyway reconciliation still requires explicit approval.
 
 The team has agreed on the overall design direction.
 
@@ -2132,3 +2359,938 @@ evidence excerpts in this document are illustrative.
 
 Actual published demonstration records must use
 verified official Dublin council documents.
+
+
+---
+
+## Phase 15 - Decision Status Validation and Publication
+
+### Implementation Status
+
+- Status: Implemented and tested
+- Branch: feature/backend-workflow
+- Verification date: December 24, 2026
+
+### Backend Components
+
+- DecisionStatusValidationService
+- InsufficientEvidenceException
+- GlobalExceptionHandler
+- ReviewerItemService
+- ReviewerEvidenceService
+- ItemPublicationService
+- ItemPublicationResponse
+- ReviewerItemController
+
+### Centralized Decision Status Validation
+
+Decision status validation is centralized in
+DecisionStatusValidationService and reused by reviewer
+item management, evidence management and publication.
+
+| Decision Status | Eligible Supporting Evidence |
+|---|---|
+| scheduled | agenda |
+| recommended | staff_report |
+| discussed | minutes or official_discussion_record |
+| approved | minutes or official_action_record |
+| not_verified | No specific source type required |
+
+Source-type eligibility does not establish factual accuracy.
+Reviewers must inspect the actual evidence before assigning
+a decision status or publishing an item.
+
+An agenda or staff report alone cannot establish approval.
+
+### Reviewer Item Creation
+
+POST /api/reviewer/items
+
+New items must initially have the decision status
+not_verified because no evidence has been attached.
+
+New items are created with publicationState set to draft.
+
+Requests containing unsupported decision statuses
+are rejected with HTTP 400 and the error code
+INSUFFICIENT_EVIDENCE.
+
+### Reviewer Item Updates
+
+PUT /api/reviewer/items/{id}
+
+The requested decision status is validated against
+the item's existing evidence before changes are saved.
+
+Unsupported decision statuses are rejected without
+saving the requested changes.
+
+Material changes to published items return them to draft
+for further reviewer verification.
+
+### Evidence Revalidation
+
+Adding, modifying or removing evidence triggers
+decision status revalidation.
+
+If the current decision status is no longer supported,
+it is automatically downgraded to not_verified.
+
+Evidence changes to published items return them to draft.
+
+An unchanged evidence update does not alter the
+publication state.
+
+Evidence attachment does not automatically promote
+the decision status.
+
+Cross-meeting evidence remains permitted, subject
+to reviewer verification.
+
+### Publication Endpoint
+
+POST /api/reviewer/items/{id}/publish
+
+Implementation status: Implemented and tested.
+
+Authentication: Reviewer session required.
+
+CSRF protection: Required.
+
+Request body: None.
+
+### Publication Requirements
+
+Before publication, the backend validates:
+
+- Positive item ID.
+- Existing item and associated meeting.
+- Required official item number, title and topic.
+- Valid decision status and publication state.
+- Decision summary length of at most 2000 characters.
+- Valid resident guidance URL, when supplied.
+- At least one evidence record.
+- Valid evidence ownership and document relationship.
+- Required evidence page or section and excerpt.
+- Valid evidence source type.
+- Valid evidence official URL.
+- Supporting evidence eligibility for the decision status.
+
+An item with decisionStatus set to not_verified may
+be published if the reviewer has verified its information
+and evidence, even when the final decision outcome
+remains unknown.
+
+Publication does not automatically change the
+decision status to approved.
+
+### Successful Publication Response
+
+HTTP 200 OK
+
+```json
+{
+  "success": true,
+  "itemId": 1,
+  "publicationState": "published",
+  "message": "Item published successfully."
+}
+```
+
+Repeated valid publication requests return HTTP 200
+without unnecessarily saving the item again.
+
+### Insufficient Evidence Response
+
+HTTP 400 Bad Request
+
+```json
+{
+  "success": false,
+  "status": 400,
+  "code": "INSUFFICIENT_EVIDENCE",
+  "message": "Insufficient supporting evidence for decision status: approved.",
+  "errors": {
+    "decisionStatus": "Supporting evidence is required for status: approved"
+  }
+}
+```
+
+### Publication HTTP Status Codes
+
+| HTTP Status | Description |
+|---|---|
+| 200 | Successful or repeated valid publication |
+| 400 | Invalid item information or insufficient evidence |
+| 401 | Unauthenticated request |
+| 403 | Unauthorized access or invalid CSRF token |
+| 404 | Item not found |
+
+Authentication and authorization failure responses
+require additional runtime verification.
+
+### Recommended Reviewer Workflow
+
+1. Create an item with decisionStatus set to not_verified.
+2. Attach supporting evidence.
+3. Inspect and verify the evidence.
+4. Update the decision status when supported.
+5. Review the item information and evidence.
+6. Explicitly request publication.
+7. Revalidate and republish after material changes.
+
+### Verification Results
+
+| Test Class | Passed | Failed |
+|---|---:|---:|
+| DecisionStatusValidationServiceTest | 15 | 0 |
+| ItemPublicationServiceTest | 17 | 0 |
+| ReviewerEvidenceServiceTest | 14 | 0 |
+| ReviewerItemServiceTest | 14 | 0 |
+| Total | 60 | 0 |
+
+Consolidated runtime API verification:
+
+- Tests passed: 15
+- Tests failed: 0
+- Temporary test data removed: Yes
+- Remaining temporary test items: 0
+- Remaining temporary test evidence: 0
+
+Backend compilation:
+
+- Production source files: 79
+- Test source files: 27
+- Build status: BUILD SUCCESS
+
+### Outstanding Integration Considerations
+
+- Frontend publication workflow integration.
+- Explicit reviewer verification tracking.
+- Semantic accuracy and relevance of supporting evidence.
+- Concurrent modification and publication protection.
+- Alignment with the shared URL validator.
+- Additional authentication and authorization testing.
+- Full backend regression testing.
+- Team confirmation of automatic downgrade and
+  return-to-draft policies.
+
+### Next Development Phase
+
+Phase 16 - Public Search and Item Details.
+
+Only published items will be exposed through the
+public item search and detail endpoints.
+
+---
+
+---
+
+## Phase 16 - Public Search and Public Item Detail Implementation
+
+Implementation date: December 24, 2026
+
+Implementation status: Completed and locally verified.
+
+### 1. Implemented Endpoints
+
+| Method | Endpoint | Access | Success Status |
+|---|---|---|---|
+| GET | /api/items | Public | 200 OK |
+| GET | /api/items/{id} | Public | 200 OK |
+
+Both endpoints are accessible without reviewer authentication.
+
+Only items with publicationState equal to published
+are exposed through the public APIs.
+
+### 2. Public Search Filters
+
+GET /api/items supports the following optional query parameters:
+
+| Parameter | Type | Matching Behaviour |
+|---|---|---|
+| keyword | String | Case-insensitive substring matching |
+| city | String | Case-insensitive exact matching |
+| topic | String | Case-insensitive exact matching |
+| meetingDate | LocalDate | Exact date matching (YYYY-MM-DD) |
+| decisionStatus | String | Exact decision status matching |
+
+Search behaviour:
+
+- All supplied filters are combined using AND logic.
+- Keyword searches match item titles, topics and evidence excerpts.
+- Decision summaries are not included in keyword matching.
+- Blank string filters are treated as absent.
+- Leading and trailing whitespace is removed.
+- Percent and underscore characters are treated as literal characters.
+- Multiple matching evidence records do not produce duplicate items.
+- Results are ordered by meeting date descending, then item ID ascending.
+- Searches with no matching records return HTTP 200 with
+  totalResults equal to 0 and an empty items array.
+- Pagination is not implemented in the current phase.
+
+Supported decisionStatus values:
+
+- scheduled
+- recommended
+- discussed
+- approved
+- not_verified
+
+### 3. Public Search Response
+
+The public search endpoint returns:
+
+- totalResults
+- items
+
+Each item contains:
+
+- id
+- city
+- meetingDate
+- officialItemNumber
+- title
+- topic
+- decisionStatus
+- publicationState
+
+Detailed evidence and internal storage information
+are excluded from search summaries.
+
+### 4. Public Item Detail Response
+
+GET /api/items/{id} returns:
+
+- id
+- meetingId
+- city
+- meetingDate
+- officialItemNumber
+- title
+- topic
+- decisionStatus
+- publicationState
+- decisionSummary
+- residentGuidanceUrl
+- evidence
+
+Each evidence record contains:
+
+- id
+- documentId
+- officialUrl
+- pageOrSection
+- excerpt
+- sourceType
+
+Optional decisionSummary and residentGuidanceUrl
+values may be null.
+
+Missing items and unpublished items return HTTP 404.
+
+Internal PDF storage paths, storage keys and file
+hashes are not exposed.
+
+### 5. Input Validation
+
+- Item IDs must be positive.
+- Keyword length must not exceed 500 characters.
+- City length must not exceed 100 characters.
+- Topic length must not exceed 100 characters.
+- Meeting dates must use YYYY-MM-DD format.
+- Decision status must be one of the supported values.
+- Invalid input returns HTTP 400 using the existing
+  API error response structure.
+
+### 6. Backend Implementation
+
+Implemented components:
+
+- PublicItemController
+- PublicItemService
+- PublicItemSpecification
+- PublicSearchFilter
+- PublicItemSummaryResponse
+- PublicItemListResponse
+- PublicItemDetailResponse
+- PublicEvidenceResponse
+
+ItemRepository now extends JpaSpecificationExecutor<Item>.
+
+Dynamic JPA Specifications construct query predicates
+only for supplied filters.
+
+This implementation replaces the original
+nullable-parameter JPQL search query, which caused
+PostgreSQL parameter-type errors.
+
+An EXISTS subquery is used for evidence keyword
+matching to prevent duplicate item results.
+
+Public item detail retrieval uses a
+publication-restricted repository query.
+
+The service operates within read-only transactions.
+
+### 7. Security and Database Compatibility
+
+- Public search and detail endpoints do not
+  require authentication.
+- Draft items remain inaccessible through public endpoints.
+- Existing reviewer authentication and authorization
+  remain unchanged.
+- No database schema migration was required.
+- Existing document storage and extraction workflows
+  remain unchanged.
+
+### 8. Verification Results
+
+Verification date: December 24, 2026.
+
+| Verification | Result |
+|---|---|
+| Production compilation | 87 source files compiled successfully |
+| PublicSearchFilterTest | 12 passed |
+| PublicItemServiceTest | 11 passed |
+| Consolidated public search runtime verification | 16 passed |
+| Public item detail retrieval | Passed during initial runtime verification |
+| Draft item access restriction | Passed |
+| Invalid input handling | Passed |
+| Anonymous reviewer endpoint restriction | Passed |
+| PostgreSQL parameter-binding correction | Verified |
+| Temporary test data cleanup | Completed |
+
+The initial runtime search failures were traced to
+PostgreSQL parameter typing in the nullable-parameter
+JPQL query.
+
+After replacing that query with dynamic JPA
+Specifications, all 16 consolidated search runtime
+checks passed.
+
+The updated service unit tests verify repository
+delegation and response mapping. Actual search
+predicate behaviour was verified against the local
+PostgreSQL integration database.
+
+### 9. Temporary Test Data Cleanup
+
+Testing used synthetic published and draft items
+and two synthetic evidence records.
+
+The temporary records were removed from
+city_decisions_tracker_integration using a guarded
+database transaction.
+
+Final verification:
+
+- Remaining temporary items: 0
+- Remaining temporary evidence records: 0
+
+The cleanup did not target meetings, documents,
+PDF contents or extracted pages.
+
+### 10. Outstanding Activities
+
+- Public JSON export endpoint implementation completed in Phase 17.
+- Frontend integration and end-to-end verification.
+- Full application regression testing.
+- Final team integration and acceptance verification.
+- Pagination and search performance optimization if required.
+
+---
+
+## Phase 17 - Public JSON Export API Implementation
+
+**Implementation date:** December 25, 2026
+
+**Implementation status:** Implemented and locally verified
+
+**Development branch:** feature/backend-workflow
+
+### 1. Endpoint
+
+GET /api/items/export
+
+The endpoint allows anonymous public users to download
+published city decision records in JSON format.
+
+Authentication and CSRF tokens are not required for this
+read-only public endpoint.
+
+### 2. Supported Search Filters
+
+The export endpoint supports the same optional query
+parameters as the public search endpoint:
+
+| Parameter | Type | Description |
+|---|---|---|
+| keyword | String | Matches item title, topic or evidence excerpt |
+| city | String | Case-insensitive city match |
+| topic | String | Case-insensitive topic match |
+| meetingDate | LocalDate | Meeting date in YYYY-MM-DD format |
+| decisionStatus | String | Supported decision status value |
+
+All supplied filters are combined using AND conditions.
+
+Keyword matching is case-insensitive. SQL wildcard
+characters are escaped by the shared search filter logic.
+
+When no filters are supplied, all published items are
+included in the export.
+
+Draft items are excluded from all public exports.
+
+### 3. HTTP Response
+
+Successful requests return HTTP 200 with the following
+response headers:
+
+Content-Type: application/json
+
+Content-Disposition: attachment; filename="city-decisions.json"
+
+The suggested download filename is city-decisions.json.
+
+### 4. JSON Response Structure
+
+The export response contains:
+
+- totalResults: Number of exported items.
+- items: Array of complete public item detail responses.
+
+Each exported item includes:
+
+- id
+- meetingId
+- city
+- meetingDate
+- officialItemNumber
+- title
+- topic
+- decisionStatus
+- publicationState
+- decisionSummary
+- residentGuidanceUrl
+- evidence
+
+Each supporting evidence record includes:
+
+- id
+- documentId
+- officialUrl
+- pageOrSection
+- excerpt
+- sourceType
+
+Internal storage paths, PDF storage keys and reviewer-only
+information are not included in the public response DTO.
+
+When no records match the supplied filters, the endpoint
+returns HTTP 200 with the following response:
+
+```json
+{
+    "totalResults": 0,
+    "items": []
+}
+```
+
+### 5. Example Requests
+
+Export all published items:
+
+GET /api/items/export
+
+Export published items for Dublin:
+
+GET /api/items/export?city=Dublin
+
+Export items matching a keyword:
+
+GET /api/items/export?keyword=storm
+
+Export published items with approved decision status:
+
+GET /api/items/export?decisionStatus=approved
+
+Export using combined filters:
+
+GET /api/items/export?city=Dublin&decisionStatus=approved
+
+### 6. Implementation Components
+
+The following components were created or extended:
+
+- PublicItemExportResponse.java
+- PublicItemService.java
+- PublicItemController.java
+- PublicItemExportServiceTest.java
+
+PublicItemExportResponse provides an immutable item list
+and validates that totalResults matches the list size.
+
+PublicItemService.exportItems() reuses the existing
+findPublishedItems() and toDetailResponse() methods.
+
+The existing PublicItemSpecification is reused to ensure
+consistent filtering and publication rules between public
+search and JSON export.
+
+No new repository queries, database migrations or security
+configuration changes were required.
+
+### 7. Validation and Error Handling
+
+The export endpoint reuses existing public search
+validation and centralized exception handling.
+
+Invalid decision status values and invalid meeting dates
+return HTTP 400.
+
+Existing search filter length restrictions also apply
+to the export endpoint.
+
+Valid requests with no matching records return HTTP 200
+with an empty items array.
+
+### 8. Automated Verification
+
+Production compilation:
+
+- Production source files: 88
+- Compilation result: BUILD SUCCESS
+- Compilation errors: 0
+
+Targeted automated test class:
+
+PublicItemExportServiceTest
+
+Test execution results:
+
+- Tests executed: 9
+- Tests passed: 9
+- Failures: 0
+- Errors: 0
+- Skipped: 0
+- Build result: BUILD SUCCESS
+
+The automated tests cover:
+
+- Complete public item detail mapping.
+- Specification-based repository delegation.
+- Empty export responses.
+- Optional null fields.
+- Multiple supporting evidence records.
+- Null search filter rejection.
+- Immutable export lists.
+- Inconsistent result count rejection.
+- Null export list rejection.
+
+### 9. Runtime Verification
+
+The export endpoint was verified against the local
+Spring Boot application on port 8080 using the PostgreSQL
+city_decisions_tracker_integration database.
+
+Consolidated runtime results:
+
+- Total checks: 24
+- Passed: 24
+- Failed: 0
+
+Verified behaviour:
+
+1. Anonymous HTTP 200 access.
+2. JSON content type.
+3. Correct download filename.
+4. Published item inclusion.
+5. Draft item exclusion.
+6. Published-only records.
+7. Accurate result count.
+8. Meeting ID inclusion.
+9. Decision summary inclusion.
+10. Resident guidance URL inclusion.
+11. Supporting evidence inclusion.
+12. Official source URL inclusion.
+13. Keyword filtering.
+14. Evidence keyword filtering.
+15. City filtering.
+16. Topic filtering.
+17. Meeting date filtering.
+18. Decision status filtering.
+19. Combined filter behaviour.
+20. Incompatible filters returning an empty response.
+21. Empty export response.
+22. Search and export result consistency.
+23. Invalid decision status rejection.
+24. Invalid meeting date rejection.
+
+### 10. Temporary Test Data Cleanup
+
+Runtime test identifier: 1798214370468
+
+Temporary records:
+
+- Published item ID: 7
+- Draft item ID: 8
+- Evidence ID: 6
+
+The temporary records were removed using a guarded
+PostgreSQL transaction.
+
+Cleanup verification:
+
+- Remaining temporary items: 0
+- Remaining temporary evidence: 0
+- Existing document ID 1: Preserved
+
+No official documents, meetings, PDF files or extracted
+document pages were targeted for deletion.
+
+### 11. Outstanding Considerations
+
+The following considerations were addressed during
+Phase 18 local system integration:
+
+- Backend regression testing.
+- Frontend integration of the JSON download functionality.
+- Browser-based JSON download verification.
+- Search and export result consistency.
+- Published record inclusion and draft record exclusion.
+- UTF-8 character preservation in exported JSON files.
+
+Remaining considerations:
+
+- Large-export performance and memory usage evaluation.
+- Potential bulk evidence retrieval optimization.
+- Coordinated team acceptance and deployment verification.
+
+The current export implementation retrieves supporting
+evidence separately for each exported item.
+
+The endpoint currently returns an unpaginated JSON
+response, consistent with the initial export design.
+
+### 12. Completion Status
+
+Phase 17 backend implementation, targeted automated
+testing, runtime verification and temporary data cleanup
+have been completed successfully.
+
+The public search, public item detail and JSON export
+endpoints are now implemented and locally verified.
+
+---
+
+## Phase 18 — Final System Integration and Verification
+
+**Verification Date:** December 25, 2026
+
+**Integration Branch:** `integration/final-system-testing`
+
+**Integration Merge Commit:** `2bade6e`
+
+### 1. Objective
+
+Phase 18 consolidates the frontend, backend and Database V2 implementations into an integrated application and verifies the complete reviewer and public workflows before coordinated team acceptance.
+
+### 2. Integration Environment
+
+- Java 21
+- Spring Boot
+- PostgreSQL 17.12
+- Maven Wrapper
+- Windows 11
+- Integrated application running on port 8080
+- Integration database: `city_decisions_tracker_integration`
+- Isolated automated testing database: `city_decisions_tracker_test`
+- Same-origin frontend and backend communication
+- Separate automated testing and application PDF storage directories
+
+### 3. Branch Integration
+
+The frontend and backend implementations were consolidated into the `integration/final-system-testing` branch.
+
+The integration preserved the Database V2 foundation, frontend navigation, authentication, PDF processing and backend workflow implementations through Phase 17.
+
+API contract merge conflicts were resolved during integration.
+
+### 4. Backend Regression Testing
+
+The initial full backend regression test produced the following results:
+
+| Metric | Result |
+|---|---:|
+| Total tests | 317 |
+| Passed | 313 |
+| Failures | 0 |
+| Errors | 0 |
+| Skipped | 4 |
+| Build status | SUCCESS |
+
+The four skipped tests belonged to the Dublin fixture integration test class and required the `CITY_TRACKER_FIXTURE_DIR` environment variable.
+
+The initial regression run completed successfully with no test failures or errors.
+
+#### Dublin Fixture Integration Verification
+
+After configuring the `CITY_TRACKER_FIXTURE_DIR` environment variable, the four previously skipped tests were executed separately.
+
+| Metric | Result |
+|---|---:|
+| Tests executed | 4 |
+| Passed | 4 |
+| Failures | 0 |
+| Errors | 0 |
+| Skipped | 0 |
+| Build status | SUCCESS |
+| Execution time | 3.787 seconds |
+
+The fixture tests verified:
+
+- Official Dublin agenda extraction: 7 pages.
+- Official Dublin minutes extraction: 4 pages.
+- Independent storage of both official PDFs.
+- Reuse of identical PDF content.
+
+Combined verification results across the two test runs:
+
+- Total distinct tests passed: 317 of 317.
+- Failures: 0.
+- Errors: 0.
+- Outstanding skipped tests: 0.
+
+The frontend automated integration checks also passed all six tests, with no failures or skipped tests.
+
+### 5. Frontend and Backend Integration
+
+The following integrated capabilities were verified through the browser:
+
+- Reviewer authentication and protected page access.
+- Existing reviewer record selection.
+- Draft item creation and editing.
+- Official document selection.
+- Extracted PDF page inspection.
+- Supporting evidence creation and display.
+- Decision status validation.
+- Item publication.
+- Public search and filtering.
+- Public item detail display.
+- Official source link presentation.
+- JSON file download.
+- Automatic return to draft following modification of a published item.
+
+### 6. End-to-End Reviewer Workflow
+
+A temporary integration test record was created using the Dublin City Council meeting agenda dated December 1, 2026.
+
+Test record identifiers:
+
+- Item ID: 9
+- Meeting ID: 1
+- Document ID: 1
+- Evidence ID: 7
+- Official item number: E2E-TEST-20261225-01
+- Title: Integration Test — Winter Storm Preparation
+- Topic: Emergency Preparedness Test
+
+Supporting evidence was obtained from Page 5, Item 8.2 of the agenda.
+
+The reviewer workflow demonstrated:
+
+1. Creation of an unpublished draft.
+2. Addition of supporting agenda evidence.
+3. Rejection of an unsupported Approved decision status.
+4. Successful update to Scheduled.
+5. Successful publication.
+6. Public visibility of the published item.
+7. Automatic return to draft following modification.
+8. Exclusion of the draft from public search and export.
+
+The agenda establishes that the item was scheduled for consideration. It does not establish a final council decision.
+
+### 7. Public Search and JSON Export
+
+Browser-based verification confirmed:
+
+- Anonymous access to public search.
+- Successful keyword, city and decision status filtering.
+- Correct display of matching published records.
+- Accurate search result counts.
+- Empty results for incompatible filters.
+- Successful navigation to public item details.
+- Supporting evidence and official source presentation.
+- Successful JSON file download.
+- Consistency between search and export results.
+- Exclusion of unpublished records.
+- Correct empty JSON export responses.
+- Preservation of UTF-8 characters.
+
+The exported JSON correctly included meeting information, decision status, publication state, decision summary, supporting evidence and official source URLs.
+
+### 8. Security and Access Control
+
+Anonymous endpoint verification produced the following results:
+
+| Endpoint | HTTP Status | Result |
+|---|---:|---|
+| GET /api/reviewer/items | 401 | PASS |
+| GET /api/documents | 401 | PASS |
+| GET /api/documents/1/pages | 401 | PASS |
+| GET /api/items | 200 | PASS |
+| GET /api/items/export | 200 | PASS |
+| GET /api/items/9 (while draft) | 404 | PASS |
+
+These checks confirmed that reviewer resources require authentication while published public resources remain accessible without authentication.
+
+Unpublished item details are not exposed through the public API.
+
+### 9. CSRF Token Handling
+
+An HTTP 403 authorization or CSRF error was encountered during browser-based reviewer testing.
+
+The shared frontend API request handler, login handler and logout handler were inspected during integration testing. Existing CSRF token retrieval, caching and invalidation mechanisms were confirmed in the inspected code. No CSRF-specific code modification was made during Phase 18.
+
+Reviewer operations subsequently succeeded during the observed workflow.
+
+The precise root cause of the earlier error has not been conclusively established. Coordinated verification of session expiration and CSRF token lifecycle behaviour remains advisable.
+
+CSRF protection remains enabled.
+
+### 10. Temporary Test Data Cleanup
+
+The temporary end-to-end integration test records were removed using a guarded PostgreSQL transaction.
+
+Cleanup results:
+
+- One temporary evidence record deleted.
+- One temporary item record deleted.
+- Transaction committed successfully.
+
+The cleanup targeted item ID 9 and its associated test evidence.
+
+Official documents, meetings, stored PDF files and extracted document pages were not targeted for deletion.
+
+### 11. Outstanding Considerations
+
+- Coordinated team acceptance.
+- Independent database and official source provenance confirmation.
+- Final deployment and shared environment verification.
+- Large-export performance and memory usage evaluation.
+- Concurrent modification and duplicate submission considerations.
+- Further CSRF token lifecycle verification.
+- Frontend responsiveness and evidence table column presentation improvements.
+- Final documentation and handover approval.
+
+### 12. Completion Status
+
+The integrated application has successfully demonstrated the core reviewer and public workflows in the local development environment.
+
+The frontend, backend and database components have demonstrated functional interoperability.
+
+Local verification does not constitute final production readiness or coordinated team acceptance.
+
+Final approval remains subject to joint verification by the frontend, backend and database team members and the project coordinator.

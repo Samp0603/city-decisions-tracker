@@ -165,6 +165,7 @@ relational data integrity.
     |   |
     |   |-- details.html
     |   |-- index.html
+    |   |-- search.html
     |   |-- login.html
     |   |-- review.html
     |   |-- style.css
@@ -186,7 +187,8 @@ actual project files are added.
 
 | File | Purpose |
 | --- | --- |
-| index.html | Public decision search |
+| index.html | Home / project introduction |
+| search.html | Public decision search |
 | login.html | Reviewer authentication |
 | upload.html | Official PDF upload |
 | review.html | Item review, evidence and publishing |
@@ -276,11 +278,11 @@ Published does not automatically mean Approved.
 
 ## Decision Summary
 
-The proposed decisionSummary field allows
+The agreed decisionSummary field allows
 reviewers to provide a concise explanation of
 a decision supported by official evidence.
 
-Proposed specification:
+Agreed specification:
 
 - JSON field: decisionSummary
 - Database column: decision_summary
@@ -296,19 +298,18 @@ and supporting evidence.
 Published summaries are displayed on the public
 item details page and included in JSON export.
 
-The final field length and nullability require
-team confirmation.
+The database field is agreed and is supported by the integrated item APIs.
 
 ---
 
 ## PDF Processing
 
-The backend will use Apache PDFBox to extract
+The backend uses Apache PDFBox to extract
 text from uploaded PDF documents.
 
-Extracted text will be accessible by page.
+Extracted text is accessible by page through the implemented document pages endpoint.
 
-SHA-256 hashing will be used to detect identical
+SHA-256 hashing is used to detect identical
 PDF content and avoid unnecessary repeated
 extraction.
 
@@ -325,8 +326,7 @@ initial project scope.
 
 ## Authentication and Security
 
-The application uses a proposed Spring Security
-session-based authentication configuration.
+The implemented reviewer authentication uses Spring Security with session-based access and CSRF protection. Reviewer item, evidence and publishing APIs are integrated; public search, item detail and export APIs are also available.
 
 Private reviewer functionality includes:
 
@@ -521,13 +521,13 @@ cd backend
 ./mvnw spring-boot:run '-Dspring-boot.run.arguments=--spring.web.resources.static-locations=file:../frontend/'
 ```
 
-Open [http://localhost:8080/index.html](http://localhost:8080/index.html) in your browser. Spring Boot serves the frontend files from the adjacent directory, keeping authentication cookies, CSRF and `/api` requests same-origin. This is a local development startup option, not a production packaging change.
+Open [http://localhost:8080/index.html](http://localhost:8080/index.html) in your browser (public search is at `search.html`). Spring Boot serves the frontend files from the adjacent directory, keeping authentication cookies, CSRF and `/api` requests same-origin. This is a local development startup option, not a production packaging change. Firebase Hosting currently serves static files only; it is not connected to Spring Boot, so use the local same-origin setup for API testing.
 
 ### Frontend automated checks
 
 Run `node --test frontend/tests/integration.test.cjs` from the repository root (Node 21+). These tests mock API responses; they do not run Spring Boot, Flyway, PostgreSQL or verify physical PDF storage.
 
-### Sprint Week 1 browser smoke test
+### Sprint Week 1 browser smoke test — pending coordinated live verification
 
 1. Sign in using the configured reviewer credentials.
 2. Upload a Dublin fixture PDF using the matching meeting identity and official document URL in `dublin-fixtures/dublin-fixtures.json`.
@@ -536,7 +536,7 @@ Run `node --test frontend/tests/integration.test.cjs` from the repository root (
 5. Re-upload the same association and bytes; confirm the document ID stays the same and `duplicate` is true. A different association with identical bytes should return 201 and a distinct document ID with `duplicate: true`.
 6. Sign out and verify private upload/pages requests require reviewer authentication. Record screenshots and any real failures. Do not expose session cookies or credentials in screenshots.
 
-The reviewer page currently supports document inspection by known document ID. Item/evidence editing, search, publication and export are not yet available on the inspected backend branch. The seed is separate from migrations: follow the team-approved V2 fixture import process; the presence of source PDFs in GitHub does not prove storage import.
+The integrated reviewer page supports document inspection and item/evidence workflows; public search, publication and export endpoints are integrated. The full backend suite passed in an isolated PostgreSQL 17.12 environment, including the four Dublin fixture storage/extraction tests. A manual browser workflow using the official fixture PDFs remains pending in this primary workspace. The V2-compatible seed is at `backend/src/main/resources/db/seed/dublin_fixture_seed.sql`; do not assume repository PDFs are already present in a demonstration environment's storage.
 
 ---
 
@@ -548,11 +548,11 @@ The reviewer page currently supports document inspection by known document ID. I
 | computer-basics-recap | Preserved previous internship project |
 | feature/frontend | Sam's frontend development |
 
-The following branch names are proposed for
-the other project components:
+Current backend/database development branches include:
 
-- feature/backend — Edward
-- feature/database — Michael
+- `feature/backend-initialization` — backend foundation
+- `feature/document-upload` — document upload development
+- `feature/database-completion` — Database V2 and document/authentication API foundation
 
 Each developer may maintain their own
 assigned feature branch.
@@ -695,41 +695,158 @@ initial project scope:
 
 ## Project Status
 
-The project is currently in development.
+**Last Updated:** December 25, 2026
 
-### Current Development Areas
+**Current Status:** Integrated application locally verified; coordinated team acceptance pending.
 
-- Frontend screen implementation.
-- Responsive application styling.
-- Reviewer login interface.
-- API contract alignment.
-- Decision summary implementation.
-- Backend initialization.
-- PostgreSQL schema development.
-- Duplicate PDF content handling.
-- Database relationship design.
-- Feature branch collaboration.
+**Integration Branch:** `integration/final-system-testing`
 
-### Pending Integration
+### Sprint Week 1 — Foundation Implementation
 
-- Final decision summary specifications.
-- Final duplicate PDF storage structure.
-- Final evidence consistency rules.
-- Backend REST API implementation.
-- Database migrations.
-- Authentication integration.
-- Complete frontend and backend integration.
-- Automated testing.
-- User and workflow testing.
-- Staging deployment.
+The foundational frontend, backend and database components have been implemented.
 
-The API contract documents agreed design
-directions and remaining proposed specifications.
+Completed capabilities include:
 
-Full application functionality must be confirmed
-through integration testing.
+- Database V2 schema and Flyway migrations.
+- Reviewer authentication and session management.
+- CSRF protection.
+- Official PDF document upload.
+- SHA-256 duplicate content detection.
+- Document identity and content conflict validation.
+- Shared PDF content storage.
+- PDF text extraction by page.
+- Windows-compatible PDF storage.
+- Official document and meeting association management.
 
----
+Local Dublin fixture reconciliation was performed in an isolated environment. Independent database reconciliation and outstanding official source provenance confirmation remain subject to coordinated team verification.
+
+### Sprint Week 2 — Reviewer and Public Workflows
+
+The core reviewer and public workflows have been implemented.
+
+Completed capabilities include:
+
+- Reviewer document retrieval.
+- Draft decision record creation and editing.
+- Supporting evidence management.
+- Centralized decision status validation.
+- Evidence-supported item publication.
+- Automatic return to draft following changes to published records.
+- Public search with dynamic filters.
+- Published item detail display.
+- Official evidence and source link presentation.
+- Public JSON export.
+- Published-only public access.
+
+### Phase 18 — Final System Integration
+
+The frontend and backend implementations have been consolidated into the integration branch while preserving the Database V2 foundation.
+
+Local verification included:
+
+- Backend regression testing.
+- Frontend and backend API interoperability.
+- Browser-based reviewer workflow testing.
+- PDF page inspection and supporting evidence creation.
+- Rejection of unsupported decision statuses.
+- Successful item publication.
+- Public search and filtering.
+- Public item detail presentation.
+- Browser-based JSON file downloads.
+- UTF-8 character preservation.
+- Draft record exclusion from public search and export.
+- Reviewer endpoint access restrictions.
+- Temporary integration test data cleanup.
+
+### Backend Regression Results
+
+The initial full backend regression run produced:
+
+| Metric | Result |
+|---|---:|
+| Total tests | 317 |
+| Passed | 313 |
+| Failures | 0 |
+| Errors | 0 |
+| Skipped | 4 |
+| Build status | SUCCESS |
+
+The four skipped tests required configuration of the Dublin fixture directory.
+
+Detailed implementation and verification information is maintained in `API_Contract.md`.
+
+#### Dublin Fixture Integration Verification
+
+After configuring the `CITY_TRACKER_FIXTURE_DIR` environment variable, the four previously skipped tests were executed separately.
+
+| Metric | Result |
+|---|---:|
+| Tests executed | 4 |
+| Passed | 4 |
+| Failures | 0 |
+| Errors | 0 |
+| Skipped | 0 |
+| Build status | SUCCESS |
+| Execution time | 3.787 seconds |
+
+The fixture tests verified:
+
+- Official Dublin agenda extraction: 7 pages.
+- Official Dublin minutes extraction: 4 pages.
+- Independent storage of both official PDFs.
+- Reuse of identical PDF content.
+
+Combined verification results across the two test runs:
+
+- Total distinct tests passed: 317 of 317.
+- Failures: 0.
+- Errors: 0.
+- Outstanding skipped tests: 0.
+
+The frontend automated integration checks also passed all six tests, with no failures or skipped tests.
+
+### Local Integration Verification
+
+The integrated application demonstrated the core end-to-end workflow:
+
+1. Reviewer authentication.
+2. Official document selection.
+3. Draft decision record creation.
+4. Supporting evidence inspection and attachment.
+5. Decision status validation.
+6. Item publication.
+7. Public search and item detail access.
+8. JSON export.
+9. Published record modification and return to draft.
+10. Exclusion of unpublished records from public access.
+
+Temporary end-to-end test records were removed following verification.
+
+The December 26 primary-workspace smoke test also verified login, official
+PDF upload and extraction, evidence, publication, public search and detail,
+and JSON download against isolated PostgreSQL and storage. The original
+database still requires a reviewed Flyway reconciliation. See the
+[handover preflight](docs/IMPLEMENTATION_PLAN.md#handover-preflight--2026-12-26)
+for the live history, schema findings and approval gate.
+
+### Outstanding Tasks Before Final Acceptance
+
+- Coordinated frontend, backend and database team acceptance.
+- Independent official source provenance confirmation.
+- Shared environment and final deployment verification.
+- Further CSRF token lifecycle verification.
+- Frontend responsiveness and presentation improvements.
+- Large-export performance evaluation.
+- Concurrent modification and duplicate submission considerations.
+- Final documentation and project handover approval.
+
+### Overall Project Readiness
+
+The core application functionality has been implemented and locally verified.
+
+The project is ready for coordinated team review and acceptance testing.
+
+Local verification does not constitute final production readiness or formal project approval.
 
 ## Project Deliverables
 
