@@ -1,0 +1,26 @@
+﻿City Decisions Tracker - PDF Extraction Verification
+Developer: Edward Ssevume
+Verification date: December 27, 2026
+Environment: Isolated Week 1 reconciliation
+
+Method: Read-only PostgreSQL verification.
+Source: PostgreSQL query results recorded on December 27, 2026.
+
+BEGIN
+
+meeting_date | document_type | byte_size | storage_state | extraction_state | extracted_pages | non_empty_pages
+-------------+---------------+-----------+---------------+------------------+-----------------+----------------
+2026-11-17   | minutes       | 188955    | available     | extracted        | 4               | 4
+2026-12-01   | agenda        | 103177    | available     | extracted        | 7               | 7
+
+Total extracted pages: 11
+Total non-empty pages: 11
+
+COMMIT
+
+Verification result: PASS
+
+Both official Dublin PDFs have been successfully stored
+and their extracted pages persisted in PostgreSQL.
+
+No database records were modified during verification.
