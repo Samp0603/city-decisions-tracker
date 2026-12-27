@@ -33,9 +33,7 @@ As specified in the post-kickoff project brief:
 - [Database integration (commit 52701d7)](https://github.com/Samp0603/city-decisions-tracker/commit/52701d762955d0b4b3f19018b40a8e14025bf2fb)
 - [Database evidence](database-evidence/): SQL verification screenshots and relevant testing notes to be added by Michael.
 
-## Known issue and next steps
 
-The team reported that undefined API routes return HTTP 500 instead of HTTP 404. Track this as a non-blocking issue for follow-up.
 
 Week 2 focuses on review, published search, JSON export, end-to-end workflow testing and staging deployment.
 
