@@ -28,11 +28,11 @@ As specified in the post-kickoff project brief:
 - [Backend evidence](backend-evidence/): storage, extraction and test evidence to be added by Edward.
 
 ### Michael — Database
-- Reported reconciliation of Flyway migrations V1–V4, verification of two official Dublin PDFs and persistence of all 11 pages in PostgreSQL.
-- Reported successful duplicate detection, preservation of records and relationships, and 317 passing automated tests with no failures, errors or skipped tests.
+- Implemented the PostgreSQL schema and Flyway migrations for meeting-specific documents, shared PDF content, canonical pages and evidence relationships.
+- Verified both official Dublin PDFs through the upload workflow. The minutes and agenda were stored with matching hashes and sizes, and 4 and 7 extracted pages were persisted.
+- Verified duplicate reuse and preservation of existing IDs and relationships. Flyway V1–V4 validated successfully.
 - [Database integration (commit 52701d7)](https://github.com/Samp0603/city-decisions-tracker/commit/52701d762955d0b4b3f19018b40a8e14025bf2fb)
-- [Database evidence](database-evidence/): SQL verification screenshots and relevant testing notes to be added by Michael.
-
+- [Database contribution summary and SQL evidence](database-evidence/Database_Summary.md)
 
 
 Week 2 focuses on review, published search, JSON export, end-to-end workflow testing and staging deployment.
