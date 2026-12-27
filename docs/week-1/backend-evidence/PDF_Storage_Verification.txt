@@ -1,0 +1,22 @@
+City Decisions Tracker - PDF Storage Verification
+Developer: Edward Ssevume
+Environment: Isolated Week 1 reconciliation
+Verification date: 2026-12-27 01:00:36
+
+Read-only comparison of official source PDFs and stored PDF files.
+
+Total stored PDF files: 2
+
+
+
+SourceDocument       : dublin-council-2026-11-17-minutes.pdf
+SourceBytes          : 188955
+SHA256               : 358175f6ef47df5922da40a46226f1af5b3d2fdab0c5a4806a8fabb3204d6e69
+MatchingStoredCopies : 1
+Verification         : PASS
+
+SourceDocument       : dublin-council-2026-12-01-agenda.pdf
+SourceBytes          : 103177
+SHA256               : 54ebb9a54a3a2a5f3884cfe6f875cf6bbf6ca46569dbced10fd9c8408090456a
+MatchingStoredCopies : 1
+Verification         : PASS

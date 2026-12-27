@@ -23,9 +23,15 @@ As specified in the post-kickoff project brief:
 - [Frontend evidence](frontend-evidence/): upload screenshots and testing notes to be added by Sam.
 
 ### Edward — Backend
-- Reported completion of PDF upload, storage, text extraction, backend integration, regression testing and handover documentation.
+- Collaborated with the team to agree on the data fields, API contract and decision-status rules.
+- Implemented secure PDF upload, physical storage, SHA-256 hashing, duplicate detection, content conflict validation, PDF text extraction and database persistence.
+- Verified both official Dublin PDFs against their original SHA-256 hashes and byte sizes, with one stored copy per document.
+- Confirmed extraction and PostgreSQL persistence of all 11 pages with non-empty text.
+- Completed subsequent regression verification with 317 distinct backend tests passing across two runs, with no failures or errors.
+- Collaborated with Sam and Michael to reconcile and verify the integrated PDF processing workflow.
 - [Backend integration (commit bce67c5)](https://github.com/Samp0603/city-decisions-tracker/commit/bce67c594796447d4240e3be10b7d79b2751722c)
-- [Backend evidence](backend-evidence/): storage, extraction and test evidence to be added by Edward.
+- [Backend contribution summary](backend-evidence/Backend_Summary.md)
+- [Backend supporting evidence](backend-evidence/): automated testing, physical storage, text extraction and database persistence verification.
 
 ### Michael — Database
 - Reported reconciliation of Flyway migrations V1–V4, verification of two official Dublin PDFs and persistence of all 11 pages in PostgreSQL.
