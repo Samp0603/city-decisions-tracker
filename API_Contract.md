@@ -11,7 +11,7 @@ This documentation revision consolidates the Database V2 foundation, frontend in
 
 The integrated reviewer workflow, evidence management, decision status validation, publication, public search, item details, JSON export and access control have been locally verified.
 
-Coordinated team acceptance, outstanding source provenance confirmation and final deployment verification remain pending.
+The original integration document provenance investigation has been completed in Phase 19.5.3. Authorized corrective data operations, coordinated team acceptance and final deployment verification remain pending.
 
 ## 1. Purpose and Scope
 
@@ -2290,7 +2290,7 @@ Implementation status reflects the Database V2 foundation at commit `5439ec0`, f
 
 Backend Phases 12–17 have been implemented and locally verified through targeted automated tests and runtime API checks. Phase 18 regression verification passed 317 distinct backend tests across two runs, with zero failures and zero errors. All six frontend automated integration tests passed. Michael subsequently reported a separate successful regression run of 317 tests with zero failures, errors or skips.
 
-Local browser workflow verification and isolated Dublin fixture reconciliation have been completed. Phase 19.3 independently verified Flyway V3 and V4 against a restored copy of the existing V2 integration database. All four migrations succeeded, application health was UP, and all four populated table fingerprints matched the original database. Coordinated team acceptance, remaining source provenance questions in the original integration database, and approval to upgrade the original database remain outstanding.
+Local browser workflow verification and isolated Dublin fixture reconciliation have been completed. Phase 19.3 independently verified Flyway V3 and V4 against a restored copy of the existing V2 integration database. All four migrations succeeded, application health was UP, and all four populated table fingerprints matched the original database. Phase 19.5.3 completed the original integration document provenance investigation, confirming one incorrect document association and matching extracted text fingerprints for the November 17 minutes despite a binary fingerprint discrepancy. Controlled cleanup of the incorrect document association, approval to upgrade the original integration database, and coordinated team acceptance remain outstanding.
 
 ### Agreed Design Directions
 
@@ -3603,3 +3603,135 @@ No database records, schema definitions or migration history were modified durin
 Focused browser-based reviewer workflow verification remains scheduled for Phase 19.6.
 
 The current security implementation is retained unless further testing establishes a reproducible defect requiring correction.
+
+## Phase 19.5.3 — Original Integration Document Provenance Investigation
+
+**Verification date:** December 29, 2026
+**Investigation status:** COMPLETE
+**Corrective data operations:** Pending team authorization
+
+### Investigation scope
+
+A read-only investigation was performed against the original integration database (`city_decisions_tracker_integration`), its physical PDF storage and the verified Dublin fixtures in the isolated reconciliation environment (`city_decisions_tracker_reconciliation`).
+
+The investigation covered:
+
+- Document metadata and official source associations.
+- Physical PDF availability and file sizes.
+- SHA-256 fingerprints and content-addressed filenames.
+- Persisted extracted page content.
+- Comparison with verified Dublin fixture files.
+- Page-level extracted text fingerprints.
+- Evidence dependencies and shared PDF content associations.
+
+### Document verification results
+
+| Document ID | Registered document | Bytes | Extracted pages | Finding |
+|---|---|---:|---:|---|
+| 1 | December 1, 2026 Dublin agenda | 103177 | 7 | Physical PDF and official fixture fingerprints match |
+| 2 | December 1, 2026 Dublin minutes | 29200 | 1 | Incorrect source association; actual content is the Computer Basics Class Recap internship project brief |
+| 3 | November 17, 2026 Dublin minutes | 188955 | 4 | Physical PDF matches its database fingerprint; official fixture has a different binary fingerprint but matching extracted text fingerprints |
+
+All three registered physical PDFs exist, and their calculated SHA-256 fingerprints match their recorded database fingerprints.
+
+### Document 1 — Verified agenda
+
+The stored PDF and official December 1 agenda fixture have the same SHA-256 fingerprint:
+
+`54ebb9a54a3a2a5f3884cfe6f875cf6bbf6ca46569dbced10fd9c8408090456a`
+
+The document contains seven extracted pages.
+
+**Resolution:** Preserve the existing document and associated PDF content. No corrective action is required.
+
+### Document 2 — Incorrect source association
+
+The stored PDF has the following SHA-256 fingerprint:
+
+`3a1826c7bb3c742fc9158458220ede5f688608a671e3d5d23a4034e21c96b4d2`
+
+Inspection of its single extracted page, containing 1710 characters, confirmed that the document is the Computer Basics Class Recap internship project brief rather than Dublin City Council minutes.
+
+The physical storage and extraction mechanisms successfully processed the uploaded PDF. The confirmed issue concerns its classification and source association.
+
+The read-only dependency investigation established:
+
+- Document ID: 2.
+- PDF content ID: 2.
+- Evidence references: 0.
+- Other document associations sharing the PDF content: 0.
+
+**Resolution:** Recommend controlled cleanup of the incorrect association and exclusively associated PDF content, subject to explicit team authorization, appropriate backup safeguards and dependency revalidation.
+
+No cleanup has been performed.
+
+### Document 3 — Binary fingerprint discrepancy
+
+The stored November 17 minutes PDF and verified official fixture both contain 188955 bytes but have different SHA-256 fingerprints.
+
+Stored PDF:
+
+`e33a4d1520708aca79c22d4b29cc3ee6b61bbc7a8a1645b4666a3349f1506c39`
+
+Official fixture:
+
+`358175f6ef47df5922da40a46226f1af5b3d2fdab0c5a4806a8fabb3204d6e69`
+
+The persisted extracted text was compared between Document ID 3 in the original integration database and Document ID 2 in the isolated reconciliation database.
+
+| Page | Characters in each environment | Matching MD5 fingerprint |
+|---|---:|---|
+| 1 | 1477 | `f48072a19131d97b79ab737da35487b5` |
+| 2 | 1505 | `8d6dcab7efb2d58b6a5cba8932e7a485` |
+| 3 | 1657 | `3f2d0cd97ddb1bbb74f3935a406112f3` |
+| 4 | 700 | `599c29abea62369d0c33cab9586959ba` |
+| Total | 5339 | All four page fingerprints match |
+
+These results provide strong evidence of equivalent persisted extracted text across both PDF versions.
+
+The extracted content also supports the established Dublin fixture scenarios:
+
+- Item 5.2: Emergency Operations Plan — approved through adoption of Resolution No. 99-26.
+- Item 8.1: Zoning Regulations for Data Centers — discussed, with direction to staff to bring back a proposed 45-day moratorium.
+
+The extracted text does not establish that the proposed moratorium itself was enacted.
+
+The original integration document has zero evidence references and zero other document associations sharing its PDF content.
+
+**Resolution:** Preserve the existing document and physical PDF. Record the binary fingerprint discrepancy without performing an unsupported replacement.
+
+The precise cause of the binary difference remains unconfirmed. Matching extracted text fingerprints do not establish equivalence of PDF metadata, visual rendering or all embedded properties.
+
+### Additional physical storage observations
+
+Recursive inspection identified 18 physical PDF files:
+
+- Three PDFs corresponding to the registered integration documents.
+- Fifteen additional small PDFs ranging from 594 to 835 bytes.
+
+The additional files may be automated testing artifacts. Their complete database associations and directory classifications were not independently established during this investigation.
+
+No additional files were deleted or modified.
+
+### Consolidated conclusion
+
+The investigation did not establish a defect in the existing PDF storage, hashing, extraction or duplicate detection implementation.
+
+The confirmed incorrect association for Document 2 requires an authorized data cleanup decision rather than an immediate application code change.
+
+Document 3 has matching persisted extracted text fingerprints despite its different binary fingerprint. No replacement is recommended on the available evidence.
+
+### Preservation and authorization boundary
+
+All investigation activities were read-only.
+
+No database records, physical PDF files, application source code, Flyway migration history or database schema were modified.
+
+The following actions remain subject to explicit authorization:
+
+- Cleanup of the incorrect Document 2 association and associated content.
+- Any replacement of existing physical PDFs.
+- Removal of additional suspected testing artifacts.
+- Migration or repair of the original integration database.
+
+Phase 19.5.3 investigation is complete. Outstanding corrective data operations remain separately tracked and do not prevent progression to Phase 19.6 targeted application verification.

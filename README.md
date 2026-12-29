@@ -724,7 +724,7 @@ Completed capabilities include:
 - Windows-compatible PDF storage.
 - Official document and meeting association management.
 
-Local Dublin fixture reconciliation was performed in an isolated environment. Independent database reconciliation and outstanding official source provenance confirmation remain subject to coordinated team verification.
+Local Dublin fixture reconciliation was performed in an isolated environment. Phase 19.3 independently verified Flyway V3 and V4 against a restored copy of the original V2 integration database. Phase 19.5.3 subsequently completed the original integration document provenance investigation. All three registered physical PDFs matched their recorded database fingerprints. One incorrect document association was confirmed, while the November 17 minutes demonstrated matching extracted text fingerprints despite a different binary fingerprint from the official fixture. Authorized corrective data operations and coordinated team acceptance remain pending.
 
 ### Sprint Week 2 — Reviewer and Public Workflows
 
@@ -912,8 +912,7 @@ PDF text were preserved.
 - Physical PDF files were outside the migration test scope.
 - The full automated regression suite was not repeated during
   this migration verification.
-- Source provenance questions in the original integration
-  database remain separate from migration compatibility.
+- Original integration document provenance investigation completed in Phase 19.5.3. Document 1 matches the official December 1 agenda fixture. Document 2 is an incorrectly associated internship project brief requiring authorized cleanup. Document 3 has matching extracted text fingerprints across all four pages despite a different PDF binary fingerprint from the official November 17 minutes fixture. Preservation of Documents 1 and 3 is recommended. No corrective data operations have been performed.
 
 #### Migration Approval Status
 
@@ -986,3 +985,36 @@ Team Members:
 - Sam — Frontend Development
 - Edward — Backend Development
 - Michael — Database Development
+
+## Phase 19.5.3 — Document Provenance Investigation
+
+**Verification date:** December 29, 2026
+
+**Investigation status:** COMPLETE
+
+A read-only investigation of the original integration database, physical PDF storage and verified Dublin fixtures established the following results:
+
+| Verification | Result |
+|---|---|
+| Registered physical PDFs available | 3/3 |
+| Physical SHA-256 fingerprints matching database records | 3/3 |
+| December 1 agenda matching official fixture | Confirmed |
+| Incorrect document association | Document ID 2 |
+| November 17 minutes extracted page fingerprints matching official fixture | 4/4 |
+| November 17 minutes matching extracted character count | 5339 |
+| Evidence references for Documents 2 and 3 | 0 |
+| Other document associations sharing their respective PDF content | 0 |
+
+### Resolution recommendations
+
+- Preserve Document 1 because its physical PDF matches the official agenda fixture.
+- Request explicit team authorization for controlled cleanup of Document 2, which contains the unrelated Computer Basics Class Recap internship project brief.
+- Preserve Document 3 because all four persisted extracted page fingerprints match those of the verified November 17 minutes fixture.
+- Document the unresolved binary fingerprint discrepancy for Document 3 without performing an unsupported PDF replacement.
+- Preserve the fifteen additional small PDFs identified during recursive storage inspection until their purpose and associations are independently established.
+
+No database records, physical files, application source code or migration history were modified during this investigation.
+
+The detailed investigation report is available in [API_Contract.md](API_Contract.md).
+
+Phase 19.5.3 investigation is complete. Corrective data operations remain subject to explicit team authorization and appropriate backup safeguards. These deferred operations do not prevent progression to Phase 19.6 targeted application verification.

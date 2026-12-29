@@ -473,8 +473,7 @@ The original integration database was not upgraded.
 - The full automated regression suite was not repeated.
 - Exhaustive URL normalization and uniqueness behavior
   testing was outside this verification scope.
-- Existing document provenance questions remain separate
-  from migration compatibility.
+- Existing document provenance questions are separate from migration compatibility. The subsequent Phase 19.5.3 read-only investigation confirmed one incorrect document association and matching extracted text fingerprints for the November 17 minutes despite a different PDF binary fingerprint. Corrective data operations remain subject to explicit team authorization.
 
 Detailed migration evidence is recorded in:
 
@@ -546,10 +545,15 @@ Investigate and resolve the remaining identified issues:
    - The original intermittent browser failure and its possible relationship to the subsequent duplicate item conflict remain unconfirmed.
    - Natural session expiration and browser-based reviewer save recovery remain outstanding verification considerations.
    - Focused reviewer workflow verification is retained under Phase 19.6.
-3. Remaining source provenance questions concerning selected
-   documents in the original integration database require
-   coordinated investigation.
-
+3. Original integration document provenance investigation — COMPLETE (December 29, 2026).
+   - All three registered physical PDFs match their recorded database SHA-256 fingerprints.
+   - Document 1 matches the official December 1 agenda fixture.
+   - Document 2 is an incorrectly associated Computer Basics Class Recap internship project brief.
+   - Document 3 has matching extracted text fingerprints across all four pages, totaling 5339 characters, despite a different PDF binary fingerprint from the official November 17 minutes fixture.
+   - Documents 2 and 3 have zero evidence references and zero other document associations sharing their respective PDF content.
+   - Preserve Documents 1 and 3.
+   - Controlled cleanup of Document 2 remains pending explicit team authorization.
+   - No database records or physical files were modified.
 Any modifications must preserve existing security controls,
 database integrity and verified application functionality.
 
@@ -627,3 +631,87 @@ backup, appropriate preflight checks and a recovery procedure.
 
 Flyway repair must not be performed merely because another
 database environment previously required it.
+
+## Phase 19.5 — Outstanding Issue Investigation Completion
+
+**Completion date:** December 29, 2026
+
+**Investigation status:** COMPLETE
+
+### Phase 19.5.1 — Undefined API Route Handling
+
+Status: COMPLETE
+
+- Identified the cause of undefined API routes incorrectly returning HTTP 500.
+- Implemented targeted exception handling to return HTTP 404.
+- Passed all four targeted runtime verification checks in the isolated migration verification environment.
+- Consolidated the correction into the integration branch.
+
+Integration commit: `7f0cdb1`
+
+### Phase 19.5.2 — CSRF and Reviewer Security Investigation
+
+Status: COMPLETE
+
+- Reviewed frontend CSRF handling, backend security configuration, authentication lifecycle and reviewer workflow controls.
+- Passed all eleven targeted security verification checks.
+- Confirmed expected authentication and CSRF enforcement behavior.
+- Retained the existing security implementation because no reproducible implementation defect was established.
+- The original intermittent browser HTTP 403 root cause remains unconfirmed.
+- Focused browser-based reviewer workflow verification remains scheduled for Phase 19.6.
+
+Integration commit: `653c08f`
+
+### Phase 19.5.3 — Original Integration Document Provenance
+
+Status: COMPLETE
+
+| Subphase | Activity | Status |
+|---|---|---|
+| 19.5.3.1 | Document metadata verification | COMPLETE |
+| 19.5.3.2 | Extracted content inspection | COMPLETE |
+| 19.5.3.3 | Physical PDF and fixture comparison | COMPLETE |
+| 19.5.3.4 | Resolution assessment | COMPLETE |
+| 19.5.3.5 | Documentation and consolidation | COMPLETE |
+
+The investigation established:
+
+- All three registered physical PDFs match their recorded database fingerprints.
+- Document 1 matches the official December 1 agenda fixture.
+- Document 2 contains an unrelated internship project brief incorrectly associated with Dublin City Council minutes.
+- Document 3 has matching extracted text fingerprints across all four pages despite a different binary fingerprint from the official fixture.
+- Documents 2 and 3 have no evidence references or other document associations sharing their respective PDF content.
+- Fifteen additional small PDFs were identified but not conclusively classified.
+- No database records, physical files or migration history were modified during the provenance investigation.
+
+Detailed findings are documented in API_Contract.md and README.md.
+
+### Deferred Corrective Actions and Authorization Requirements
+
+The following operations remain outside the completed investigation scope:
+
+- Controlled cleanup of the incorrect Document 2 association and its exclusively associated content, subject to team authorization, backup safeguards and dependency revalidation.
+- Any replacement of Document 3 or other existing physical PDFs.
+- Removal of additional suspected testing artifacts.
+- Application of Flyway V3 and V4 to the original integration database.
+- Any original database migration history repair.
+- Coordinated team acceptance and final integration approval.
+
+No replacement of Document 3 is recommended on the available evidence. Its binary fingerprint discrepancy remains documented.
+
+### Phase 19 Consolidated Progress
+
+| Phase | Activity | Status |
+|---|---|---|
+| 19.1 | Repository synchronization and branch assessment | COMPLETE |
+| 19.2 | Incoming implementation and migration review | COMPLETE |
+| 19.3 | Isolated V3 and V4 migration verification | COMPLETE |
+| 19.4 | Implementation and documentation consolidation | COMPLETE |
+| 19.5 | Outstanding issue investigation and resolution assessment | COMPLETE |
+| 19.6 | Targeted consolidated application verification | PENDING |
+| 19.7 | Coordinated team acceptance | PENDING |
+| 19.8 | Final documentation and project handover | PENDING |
+
+Phase 19.5 investigation activities are complete. Deferred corrective operations remain separately tracked and must not be performed without explicit authorization.
+
+The next activity is Phase 19.6 targeted consolidated application verification. Verification must use an appropriately isolated environment and must not trigger unauthorized migrations against the original integration database.
