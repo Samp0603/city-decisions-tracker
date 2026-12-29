@@ -3255,7 +3255,11 @@ The shared frontend API request handler, login handler and logout handler were i
 
 Reviewer operations subsequently succeeded during the observed workflow.
 
-The precise root cause of the earlier error has not been conclusively established. Coordinated verification of session expiration and CSRF token lifecycle behaviour remains advisable.
+The precise root cause of the earlier intermittent browser error has not been conclusively established. A subsequent controlled security investigation completed on December 28, 2026, verified the authentication and CSRF token lifecycle through 11 successful targeted runtime checks in the isolated V4 environment.
+
+The backend correctly rejected stale CSRF tokens, preserved authenticated sessions following rejected requests, accepted fresh tokens and invalidated sessions after logout. No security implementation changes were considered necessary based on the verified scenarios.
+
+Focused browser-based reviewer save verification remains scheduled for Phase 19.6. Natural session expiration and the original intermittent failure have not been independently reproduced.
 
 CSRF protection remains enabled.
 
@@ -3492,3 +3496,110 @@ The original integration database was not targeted by this verification.
 The alternative `NoHandlerFoundException` path and genuine unexpected internal failure handling were not independently exercised during these targeted runtime checks.
 
 The full automated regression suite was not repeated during this step. Consolidated application verification remains pending under Phase 19.6.
+
+---
+
+## Phase 19.5.2 — Authentication and CSRF Security Investigation
+
+**Verification date:** December 28, 2026
+
+**Status:** Investigation completed; original intermittent browser failure remains unconfirmed.
+
+### 1. Investigation objective
+
+Investigate the intermittent HTTP 403 response observed during the Phase 18 reviewer workflow without weakening authentication, authorization or CSRF protection.
+
+### 2. Implementation review
+
+The following application components were reviewed:
+
+- `frontend/js/api.js`
+- `frontend/js/login.js`
+- `frontend/js/review.js`
+- `backend/src/main/java/com/citytracker/config/SecurityConfiguration.java`
+- `backend/src/main/java/com/citytracker/controller/AuthController.java`
+
+The review confirmed that:
+
+- Modifying frontend requests include a CSRF token.
+- Session cookies are transmitted using same-origin credentials.
+- Cached frontend CSRF tokens are cleared following HTTP 401 and 403 responses.
+- Successful login and logout clear the frontend CSRF token cache.
+- Backend CSRF tokens are associated with HTTP sessions.
+- Successful authentication invokes session fixation protection and CSRF token invalidation.
+- The authenticated security context is explicitly persisted.
+- Logout invalidates the authenticated HTTP session.
+- Reviewer operations include busy-state safeguards against repeated submissions.
+- Failed modifying requests are not automatically retried.
+
+### 3. Independent verification environment
+
+| Component | Configuration |
+|---|---|
+| Application port | 8082 |
+| Database | `city_decisions_tracker_migration_test` |
+| Database migration version | V4 |
+| Verification branch | `verification/v3-v4-migrations` |
+| Authentication | Session-based reviewer authentication |
+| CSRF header | `X-CSRF-TOKEN` |
+| Verification method | PowerShell and HTTP requests |
+
+### 4. Targeted runtime verification
+
+| Test | Expected result | Actual result | Status |
+|---|---|---|---|
+| Anonymous reviewer access | HTTP 401 | HTTP 401 | PASS |
+| Login without CSRF token | HTTP 403 | HTTP 403 | PASS |
+| CSRF token retrieval | HTTP 200 | HTTP 200 | PASS |
+| Initial CSRF token retrieval | Successful | Successful | PASS |
+| Reviewer authentication | Authenticated | Authenticated | PASS |
+| Session and reviewer role verification | True / True | True / True | PASS |
+| Stale pre-login CSRF token rejection | HTTP 403 | HTTP 403 | PASS |
+| Session preservation after rejected request | Authenticated | Authenticated | PASS |
+| Fresh CSRF token retrieval | Successful | Successful | PASS |
+| Logout using fresh CSRF token | Successful | Successful | PASS |
+| Session verification after logout | Not authenticated | Not authenticated | PASS |
+
+**Total executed security checks:** 11
+
+**Passed:** 11
+
+**Failed:** 0
+
+**Pass rate:** 100%
+
+The separately planned application health check was not included in the submitted results and is excluded from these totals.
+
+### 5. Technical findings
+
+The controlled investigation confirmed that a stale pre-login CSRF token is correctly rejected with HTTP 403 after successful authentication.
+
+The rejected request does not invalidate the authenticated reviewer session. Retrieving a fresh CSRF token allows a subsequent authorized logout request to succeed.
+
+These results demonstrate correct authentication and CSRF lifecycle behaviour under the tested conditions.
+
+### 6. Implementation decision
+
+No changes were made to the backend security configuration, authentication controller or frontend CSRF implementation.
+
+Existing authentication, authorization, session management and CSRF protection mechanisms remain enabled.
+
+Automatic retries of modifying requests were not introduced because they could create unintended duplicate operations.
+
+No database records, schema definitions or migration history were modified during this investigation.
+
+### 7. Limitations and outstanding considerations
+
+- The original intermittent browser HTTP 403 failure was not reproduced.
+- The precise cause of the original failure remains unconfirmed.
+- The generic HTTP 403 response does not distinguish CSRF rejection from other authorization failures.
+- Natural session expiration was not independently exercised.
+- The controlled runtime checks did not exercise browser-based reviewer item or evidence saves.
+- Preservation of reviewer selection and unsaved form information following a failed operation was not independently verified.
+- The relationship between the earlier HTTP 403 response and subsequent duplicate item conflict remains unconfirmed.
+
+### 8. Follow-up verification
+
+Focused browser-based reviewer workflow verification remains scheduled for Phase 19.6.
+
+The current security implementation is retained unless further testing establishes a reproducible defect requiring correction.
