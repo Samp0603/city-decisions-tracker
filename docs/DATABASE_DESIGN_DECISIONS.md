@@ -122,7 +122,9 @@ The objective is to avoid incorrectly merging distinct official document URLs. A
 - Evidence continues referencing a document association, which retains its own meeting relationship.
 - API validation and frontend selection must not imply a database same-meeting restriction.
 
-## Existing implementation facts
+## Historical findings from the pre-V2 review
+
+The bullets in this subsection describe the repository at the time of the original architecture review. Current repository and backup-snapshot findings are recorded below; where they conflict, the dated findings below supersede the historical statements.
 
 - The only migration is `V1__create_core_schema.sql`. It defines `meetings`, `documents`, `document_pages`, `items` and `evidence`.
 - V1 `documents` stores `meeting_id`, `official_url`, `document_type`, `file_hash` and `extraction_state` on each association. `file_hash` has a non-unique index; there is no association uniqueness constraint.
@@ -134,7 +136,28 @@ The objective is to avoid incorrectly merging distinct official document URLs. A
 - `PdfTextExtractionService` extracts normalized text page by page and returns `manual_required` for unavailable, encrypted, empty or unreadable PDFs. Extracted content is not persisted by the reviewed service.
 - No document REST controller or upload/retrieval orchestration service was found. DTOs and validation/error handling exist, but repository persistence is not connected to endpoints. No HTTP 409 handler was found.
 - The API contract documents upload/retrieval behavior as proposals and leaves duplicate response details for coordination.
-- The live database was not inspected. A previous local readiness check found no PostgreSQL response; existing persisted meeting/page counts and storage state are therefore unknown.
+- The live database was not inspected during that original review. A previous local readiness check found no PostgreSQL response; persisted meeting/page counts and storage state were then unknown.
+
+## Repository and database snapshot findings — 2026-12-26
+
+The following findings describe Michael's database development
+and reconciliation environments as recorded on December 26,
+2026. They are retained as historical evidence and do not
+describe the current state of Edward's integration workspace.
+
+Later reconciliation outcomes are recorded in the dated
+handover section below.
+
+- The primary workspace is on `feature/frontend-integration` at `ec90d1a`, one commit ahead of `origin/feature/frontend-integration` at `c2eed67`. The working tree also has an unrelated untracked `.vscode/` directory; it was left untouched.
+- The primary workspace contains V1, V2 and `V3__reconcile_meeting_and_document_schema.sql`. The separate integration-test workspace is detached at `bce67c5`; its tree has no V3 migration. With Michael's approval, its reviewer item and evidence APIs, public item search/detail/export APIs, related DTOs/services/tests, and frontend/API-contract updates have been ported as unstaged working-tree edits. No Git merge command was run.
+- The primary backend now includes PDF upload, shared-content/page retrieval, reviewer authentication, and the ported item/evidence/public workflows. The port is still subject to a full database-backed test run.
+- The supplied custom-format backup `city_decisions_tracker_before_flyway_recovery.dump` is readable by `pg_restore --list`; it reports a PostgreSQL 17.12 dump created on 2026-12-25 at 23:03 and includes project table data and `flyway_schema_history`. The dump records successful V1 checksum `-700134485` and V2 checksum `703471429`; it contains no V3 history row. This is a backup snapshot, not verification of the current live database.
+- Read-only inspection of that backup snapshot found 3 meetings, 3 documents, 4 items, 5 evidence records, 3 `pdf_contents` rows and 0 `pdf_content_pages` rows. All documents were `pending`; all PDF contents were `unverified` and `pending`. Document-to-content hashes matched, association keys had no duplicates, and all meetings satisfied V3's identity condition. No data was changed.
+- The backup schema has `meetings.meeting_source_url` and `normalized_meeting_source_url` as `VARCHAR(2048)`, lacks `ck_meetings_identity_present`, keeps `documents.file_hash` `NOT NULL`, and keeps `documents.extraction_state` `NOT NULL DEFAULT 'pending'`. Its fallback meeting URL index covers only `stable_source_id IS NULL`, while current V2 includes null or blank IDs.
+- The backup's `cdt_normalize_http_url` function differs from current V2: it does not reject ports outside 1–65535, and it removes default ports only when their text is exactly `80` or `443`; current V2 validates the range and compares ports numerically. V3 now replaces the older function. In the backup's existing document and meeting source URLs, 0 stored normalized values differ under the current function, so the function replacement did not require rewriting those keys.
+- V3 was confirmed by Michael as not applied to any database before it was updated. Its working-tree version conditionally adds the meeting identity check and replaces the older URL normalizer with current V2's definition. It was verified both on a clean V1+V2 disposable database through Flyway and on a separate disposable clone of the supplied backup through a single-transaction SQL run. The clone's resulting schema-only dump matched the clean V1+V2+V3 schema except for PostgreSQL's different textual rendering of equivalent check expressions and dump-specific `\\restrict` tokens. It validates meeting identities and rebuilds the fallback index; the backup clone passed, with counts unchanged at 3 meetings, 3 documents, 4 items, 5 evidence rows, 3 content rows and 0 canonical pages. Its Flyway history was intentionally not rewritten by the direct SQL replay. The live original and recovery databases were not contacted.
+- The default runtime is Java 25.0.2; Java 21.0.10 is also installed. The full Maven suite ran with Java 21 against the fresh disposable PostgreSQL 17.12 database: 317 tests passed, 0 failures, 0 errors, 0 skipped. All four Dublin fixture tests ran and passed (`shouldProcessOfficialDublinAgenda`, `shouldStoreBothOfficialDocumentsIndependently`, `shouldProcessOfficialDublinMinutes`, `shouldReuseIdenticalOfficialDublinPdf`). These fixture tests verify physical storage and extraction; the separate upload integration tests use generated PDFs. The temporary PostgreSQL server is stopped.
+- No Flyway repair, migration, seed or write was run against the original, recovery or integration-test database. No Git merge, commit or push was performed. The fresh disposable test database and backup clone were the only databases modified.
 
 ## Coordination and verification tasks
 
@@ -159,3 +182,187 @@ The architecture decisions above are approved. The following integration work re
 - V1 has no unique association key. Inspect duplicate association candidates before adding approved association uniqueness constraints.
 - Dublin seed SQL writes hash and extraction state directly to `documents` and does not seed meeting source URLs or extracted pages. It needs a reviewed content-first update during implementation.
 - Filesystem and database writes are separate resources; define recovery for orphan files and missing/corrupt storage.
+
+## Handover reconciliation status — 2026-12-26
+
+This section records Michael's reported database reconciliation
+activities in his original database environment. References to
+the original, recovery and integration databases in this section
+relate to his verification environments.
+
+These activities are separate from Edward's December 28
+independent migration verification.
+
+The approved architecture remains unchanged. Earlier read-only inspection found
+V2 checksum `-149604336` and V3 checksum `246413449` in the original database.
+The December 25 backup records V2 `703471429`. The cause of that historical
+change remains unverified, and the exact historical V2 SQL has not been recovered.
+
+Following a successful isolated rehearsal, Michael explicitly approved the
+original-only V3 checksum reconciliation and V4 migration, conditional on a
+verified fresh backup and matching preflight. The live preflight matched the
+rehearsed snapshot. V3's recorded checksum was repaired from `246413449` to
+`-1749419245`, and V4 was applied. Repair changed history metadata without
+executing the corrected V3 SQL. It does not establish recovery of historical
+migration artifacts. V4 installed the corrected normalizer and checked stored
+URL keys. Full Flyway validation and the application health check passed.
+Project records, IDs, relationships, constraints, indexes and sequences were
+preserved. The recovery and integration databases were not modified. See the
+implementation plan for the backup and verification record.
+
+---
+
+## Independent V3 and V4 migration verification — 2026-12-28
+
+### Objective
+
+Independently verify the compatibility of Michael's V3 and V4
+Flyway migrations with Edward's existing V2 integration database
+without modifying the original database or its stored records.
+
+### Verification Environment
+
+- Integration source commit: `bce67c5`
+- Migration source commit: `52701d7`
+- Integration branch: `integration/final-system-testing`
+- Verification branch: `verification/v3-v4-migrations`
+- Java: 21.0.6
+- Spring Boot: 4.2.0
+- PostgreSQL: 17.12
+- Original database: `city_decisions_tracker_integration`
+- Verification database: `city_decisions_tracker_migration_test`
+- Verification application port: 8082
+
+A PostgreSQL custom-format backup of the existing integration
+database was created and restored into an isolated database.
+
+The backup size was 35,678 bytes, and the restoration completed
+successfully with exit code 0.
+
+### Flyway Migration History
+
+| Version | Description | Checksum | Result |
+| --- | --- | --- | --- |
+| V1 | Create core schema | -700134485 | SUCCESS |
+| V2 | Shared PDF content and identity keys | -149604336 | SUCCESS |
+| V3 | Reconcile meeting and document schema | -1749419245 | SUCCESS |
+| V4 | Reconcile URL normalizer | 590071189 | SUCCESS |
+
+Flyway successfully validated all four migrations and applied
+V3 and V4 to the restored V2 database.
+
+No Flyway checksum repair, manual migration history modification
+or destructive clean operation was required.
+
+### Database Record Preservation
+
+| Table | Before | After | Result |
+| --- | --- | --- | --- |
+| meetings | 2 | 2 | PASS |
+| documents | 3 | 3 | PASS |
+| pdf_contents | 3 | 3 | PASS |
+| pdf_content_pages | 12 | 12 | PASS |
+| items | 0 | 0 | PASS |
+| evidence | 0 | 0 | PASS |
+
+### Record Fingerprint Verification
+
+| Table | Matching MD5 fingerprint |
+| --- | --- |
+| meetings | 664b4571c5f223fec7336dd2462cf656 |
+| documents | ec015a962f203263696e7180aee685fc |
+| pdf_contents | e0fa274da33a4881def8743bbc919bbe |
+| pdf_content_pages | a035d30890ba1de5b98d662042576528 |
+
+All four populated table fingerprints matched between the
+original integration database and the migrated verification
+database.
+
+This provides strong evidence that existing record IDs,
+relationships, metadata and extracted PDF text were preserved.
+
+### Database Constraint and Integrity Verification
+
+| Verification | Result |
+| --- | --- |
+| Document URL normalization mismatches | 0 |
+| Meeting URL normalization mismatches | 0 |
+| Orphaned documents | 0 |
+| Orphaned extracted pages | 0 |
+| Meeting identity constraint validated | TRUE |
+| Fallback unique index present | PASS |
+| NULL stable source ID included in fallback predicate | PASS |
+| Blank stable source ID included in fallback predicate | PASS |
+
+The meeting identity constraint `ck_meetings_identity_present`
+was confirmed as validated.
+
+The fallback unique index
+`uq_meetings_city_normalized_source_url_fallback`
+was confirmed to cover meetings with NULL or blank stable
+source IDs and non-null normalized meeting source URLs.
+
+### Application Compatibility
+
+- Production source files compiled: 88
+- Test source files compiled: 30
+- Flyway migrations validated: 4
+- New migrations applied: 2
+- Migration execution time: 33 milliseconds
+- Application startup time: 5.349 seconds
+- JPA initialization: SUCCESS
+- Reviewer authentication initialization: SUCCESS
+- Application health: UP
+
+### Distinction Between Reconciliation Environments
+
+Michael's December 26 reconciliation involved an approved
+repair of the recorded V3 checksum in his original database,
+followed by application of V4.
+
+Edward's December 28 verification started from an existing
+V2 database with matching V1 and V2 migration checksums.
+
+Both V3 and V4 were applied normally through Flyway without
+requiring checksum repair.
+
+These are separate verification activities against different
+database histories and must not be treated as interchangeable.
+
+Historical checksum discrepancies in Michael's environment
+do not establish a checksum discrepancy in Edward's
+integration database.
+
+### Verification Limitations
+
+- The migration dataset contained no item or evidence records.
+  Preservation of populated item and evidence tables was not
+  independently demonstrated.
+- Physical PDF files were outside the scope of this migration
+  verification.
+- The full automated regression suite was not repeated.
+- The fallback index definition was inspected, but exhaustive
+  behavioral testing of its uniqueness rules was not performed.
+- Existing source provenance questions remain separate from
+  migration compatibility verification.
+
+### Architecture and Migration Approval Status
+
+The approved database architecture remains unchanged.
+
+V3 and V4 demonstrated compatibility with the verified V2
+integration dataset and are suitable for incorporation into
+the consolidated application branch.
+
+The original integration database remains at V2 and was not
+upgraded during this verification.
+
+Any upgrade of the original integration database requires
+explicit approval, a verified backup and an appropriate
+recovery procedure.
+
+Coordinated team acceptance remains pending.
+
+Additional verification details are recorded in
+[API_Contract.md](../API_Contract.md) and
+[README.md](../README.md).

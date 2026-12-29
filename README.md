@@ -298,7 +298,7 @@ and supporting evidence.
 Published summaries are displayed on the public
 item details page and included in JSON export.
 
-The database field is agreed; item APIs are still pending implementation.
+The database field is agreed and is supported by the integrated item APIs.
 
 ---
 
@@ -326,7 +326,7 @@ initial project scope.
 
 ## Authentication and Security
 
-The implemented reviewer authentication uses Spring Security with session-based access and CSRF protection. Item, evidence and publishing APIs remain planned.
+The implemented reviewer authentication uses Spring Security with session-based access and CSRF protection. Reviewer item, evidence and publishing APIs are integrated; public search, item detail and JSON export APIs are also available.
 
 Private reviewer functionality includes:
 
@@ -536,7 +536,13 @@ Run `node --test frontend/tests/integration.test.cjs` from the repository root (
 5. Re-upload the same association and bytes; confirm the document ID stays the same and `duplicate` is true. A different association with identical bytes should return 201 and a distinct document ID with `duplicate: true`.
 6. Sign out and verify private upload/pages requests require reviewer authentication. Record screenshots and any real failures. Do not expose session cookies or credentials in screenshots.
 
-The reviewer page currently supports document inspection by known document ID. Item/evidence editing, search, publication and export are not yet available on the inspected backend branch. The V2-compatible Dublin seed is included at `backend/src/main/resources/db/seed/dublin_fixture_seed.sql` and Michael confirmed the foundation is ready. During live testing, Michael verifies the fixture records and persistence in the agreed test database; do not assume repository PDFs are already present in the demonstration environment's storage.
+The integrated reviewer page supports document inspection, draft item creation, item updates, evidence management and publication. Public search, item details and JSON export endpoints are implemented and integrated.
+
+Backend regression verification passed 317 distinct tests across two runs, with zero failures and zero errors, including all four official Dublin fixture tests. All six frontend automated integration tests passed.
+
+The official Dublin agenda and minutes were verified in an isolated reconciliation environment. Both physical PDF files matched their expected SHA-256 hashes and byte sizes, and all 11 extracted pages were persisted successfully.
+
+The V2-compatible Dublin seed is included at `backend/src/main/resources/db/seed/dublin_fixture_seed.sql`. Do not assume repository PDFs are already present in a demonstration environment's storage. Database seed records do not automatically establish physical PDF availability.
 
 ---
 
@@ -822,6 +828,105 @@ The integrated application demonstrated the core end-to-end workflow:
 
 Temporary end-to-end test records were removed following verification.
 
+### Additional Integration Verification — December 26, 2026
+
+Michael reported successful database and backend integration
+verification on December 26, 2026, including:
+
+- Reviewer authentication.
+- Official Dublin PDF upload, storage and extraction.
+- Duplicate PDF detection.
+- Persistence of all 11 extracted pages.
+- Item and evidence management.
+- Publication, public search and item details.
+- JSON export.
+- Successful execution of all 317 backend tests with zero
+  failures, errors or skips.
+
+These results were incorporated into Michael's branch
+`feature/frontend-integration` at commit `52701d7`.
+
+The supporting Week 1 deliverables from all three developers
+were subsequently consolidated into the main branch.
+
+See the [Week 1 Summary](https://github.com/Samp0603/city-decisions-tracker/blob/main/docs/week-1/Week_1_Summary.md)
+on the main branch for the supporting evidence.
+
+### Phase 19.3 — Database Migration Verification
+
+Completed on December 28, 2026.
+
+Michael's V3 and V4 Flyway migrations were independently
+verified against a restored copy of the existing V2 integration
+database without upgrading the original database.
+
+#### Migration Verification Environment
+
+| Component | Configuration |
+| --- | --- |
+| Java | 21.0.6 |
+| Spring Boot | 4.2.0 |
+| PostgreSQL | 17.12 |
+| Migration source commit | `52701d7` |
+| Verification branch | `verification/v3-v4-migrations` |
+| Verification database | `city_decisions_tracker_migration_test` |
+| Application port | 8082 |
+
+#### Flyway Migration Results
+
+| Version | Description | Result |
+| --- | --- | --- |
+| V1 | Create core schema | Validated |
+| V2 | Shared PDF content and identity keys | Validated |
+| V3 | Reconcile meeting and document schema | Applied successfully |
+| V4 | Reconcile URL normalizer | Applied successfully |
+
+#### Data Preservation and Integrity Results
+
+| Verification | Result |
+| --- | --- |
+| Meetings preserved | 2 of 2 |
+| Documents preserved | 3 of 3 |
+| PDF content records preserved | 3 of 3 |
+| Extracted pages preserved | 12 of 12 |
+| Matching populated table fingerprints | 4 of 4 |
+| Document URL normalization mismatches | 0 |
+| Meeting URL normalization mismatches | 0 |
+| Orphaned documents | 0 |
+| Orphaned extracted pages | 0 |
+| Meeting identity constraint validated | PASS |
+| Fallback unique index verification | PASS |
+| Application health | UP |
+
+The V3 and V4 migrations were successfully applied in
+33 milliseconds. Spring Boot started in 5.349 seconds.
+
+All four populated table fingerprints matched between the
+original and migrated databases, providing strong evidence
+that existing records, relationships, metadata and extracted
+PDF text were preserved.
+
+#### Verification Limitations
+
+- The migration dataset contained no item or evidence records.
+- Physical PDF files were outside the migration test scope.
+- The full automated regression suite was not repeated during
+  this migration verification.
+- Source provenance questions in the original integration
+  database remain separate from migration compatibility.
+
+#### Migration Approval Status
+
+V3 and V4 are suitable for incorporation into the consolidated
+application branch based on the verified dataset.
+
+The original integration database remains at V2 and has not
+been upgraded. Any upgrade requires explicit approval and
+appropriate backup and recovery arrangements.
+
+Detailed verification results are documented in
+[API_Contract.md](API_Contract.md) under Phase 19.3.
+
 ### Outstanding Tasks Before Final Acceptance
 
 - Coordinated frontend, backend and database team acceptance.
@@ -832,6 +937,15 @@ Temporary end-to-end test records were removed following verification.
 - Large-export performance evaluation.
 - Concurrent modification and duplicate submission considerations.
 - Final documentation and project handover approval.
+- Complete application branch consolidation, including the
+  verified V3 and V4 migrations.
+- Obtain explicit approval before upgrading the original
+  integration database.
+- Investigate the reported HTTP 500 response for undefined
+  API routes instead of the expected HTTP 404 response.
+- Investigate the intermittent CSRF-related HTTP 403 response
+  observed during local browser verification.
+- Perform targeted verification of the consolidated application.
 
 ### Overall Project Readiness
 

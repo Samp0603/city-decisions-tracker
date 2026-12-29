@@ -9,6 +9,27 @@
 - Edward coordinates and verifies backend API integration, including upload conflict behavior, duplicate response contract, extraction lifecycle and endpoint verification.
 - Sam coordinates frontend integration, including document-ID/page behavior, duplicate feedback and cross-meeting evidence selection.
 
+## Historical repository and database status — 2026-12-26
+
+The following findings describe Michael's development and
+database reconciliation environments during December 26, 2026.
+
+They are retained for historical and audit purposes and do not
+represent the current state of Edward's integration workspace.
+
+Where preliminary findings differ from subsequent verification
+results, the later dated reconciliation findings supersede them.
+
+- The primary workspace is `feature/frontend-integration` at `ec90d1a`; it is one commit ahead of `origin/feature/frontend-integration` at `c2eed67`. The unrelated untracked `.vscode/` directory is preserved.
+- The primary workspace has V1, V2 and a V3 reconciliation migration. The separate integration-test workspace is detached at `bce67c5` and contains no V3. Michael approved porting its reviewer item/evidence and public item API implementation, tests, and frontend/API-contract updates; those changes are now unstaged edits in the primary workspace. No Git merge command was run.
+- The primary backend contains shared PDF content, upload/page retrieval, reviewer authentication, and the ported item/evidence/public workflows. V3 was confirmed un-applied by Michael, then made conditional for clean V1+V2 and earlier V2 schemas and updated to current V2's URL normalizer. It passed on a fresh disposable database through Flyway and on a disposable clone of the supplied backup through a single-transaction SQL run. The backup-clone schema-only dump matched the clean V1+V2+V3 schema except for equivalent check-expression serialization and dump-specific restriction tokens. Backup-clone counts were unchanged (3 meetings, 3 documents, 4 items, 5 evidence, 3 contents, 0 canonical pages); Flyway history was not rewritten by the direct SQL replay. No original or recovery database was contacted.
+- The supplied `city_decisions_tracker_before_flyway_recovery.dump` is a valid readable PostgreSQL 17.12 custom-format backup from 2026-12-25 23:03. Its Flyway history contains successful V1 checksum `-700134485` and V2 checksum `703471429`, with no V3 row. It is a historical snapshot and does not establish the current live database's migration state.
+- The backup snapshot has 3 meetings, 3 documents, 4 items, 5 evidence records, 3 shared content rows and 0 canonical page rows. Its document extraction states are `pending`; content storage states are `unverified`; content extraction states are `pending`. All document/content hash links match, association keys are unique, and all three meetings satisfy V3's identity check.
+- The snapshot differs from current V2 in the meeting source URL types (`VARCHAR(2048)` instead of `TEXT`), absent meeting identity check, document hash/extraction nullability and default, and the fallback index predicate (NULL stable IDs only instead of NULL or blank IDs). Its normalizer function also lacks V2's numeric port range validation and exact numeric default-port normalization. Current V3 does not update that function.
+- Current V3's unconditional identity-check creation is incompatible with a clean database that has already applied current V2, which creates the same check as `NOT VALID`. Its validation succeeded against rows in the supplied backup snapshot, but the live database has not been checked. Confirm V3 application status in original, recovery and test databases before editing or reusing that migration.
+- The default runtime is Java 25.0.2; Java 21.0.10 is installed. The full Maven suite ran with Java 21 against fresh disposable PostgreSQL 17.12: 317 tests passed, 0 failures, 0 errors and 0 skipped. All four Dublin fixture tests passed; they verify fixture storage and extraction. Upload endpoint integration tests use generated PDFs. The temporary server is stopped.
+- No repair, migration, seed or write targeted the original, recovery or integration-test database. The fresh test database and a separate backup clone were the only databases modified. No Git merge, commit or push was performed.
+
 ## Phase 0 — Approved decisions and integration prerequisites
 
 The following architecture choices were approved by Michael on 2026-12-16 and must guide implementation:
@@ -148,7 +169,7 @@ Run targeted tests and the full backend suite only in an approved configuration.
 - The Dublin seed currently writes hashes/states directly on `documents`, omits meeting source URLs, and inserts no pages. It must be aligned to V2 without claiming files/pages are present when they are not.
 - The API contract describes endpoints that are not implemented in the inspected Java source. Edward must coordinate backend API integration and error behavior; Sam must coordinate frontend integration. Keep cross-meeting evidence permitted in storage and subject to reviewer verification in the coordinated API/frontend behavior.
 
-## Current verification baseline
+## Historical verification baseline from the initial implementation plan
 
 - The repository contains 127 `@Test` annotations. Four Dublin fixture integration tests are gated by `CITY_TRACKER_FIXTURE_DIR` and are skipped when it is unset.
 - A prior report of 197 tests and four skips is historical and was not reproduced.
@@ -158,4 +179,426 @@ Run targeted tests and the full backend suite only in an approved configuration.
 
 ## Authorization boundary
 
-This specification is documentation only. Approval of the architecture is not authorization to implement it, execute migrations, run database-writing tests, seed a database, or deploy. Stop after this specification and wait for Michael's separate implementation authorization.
+This specification was originally documentation only. Michael's task-specific authorization on 2026-12-26 supersedes that stop condition for safe repository inspection, documentation edits, and application implementation that does not require an unapproved database change. It does not authorize Flyway repair, migration execution, seed writes, changes to existing database records, or a branch merge/push. Those actions still require the safeguards and approvals stated above.
+
+## Handover preflight — 2026-12-26 (historical)
+
+The following preflight, rehearsal and approved live
+reconciliation activities describe Michael's database
+environments.
+
+The database names, migration histories, backup artifacts
+and approval decisions recorded in these sections must not
+be confused with Edward's independent integration database
+and December 28 migration verification environment.
+
+The primary-workspace browser smoke test passed against an isolated PostgreSQL
+17.12 database and temporary PDF storage. Reviewer login, both official uploads,
+extraction, draft and evidence creation, approved status, publication, public
+search and detail, and JSON download were verified in the browser. The agenda
+returned seven pages and the minutes four. Both stored files matched their
+SHA-256 keys and recorded sizes. The downloaded JSON contained the published
+item. The temporary application and PostgreSQL server were stopped afterward.
+The previous full Maven result was 317 passed, zero failures, errors or skips,
+including the four Dublin fixture tests. The full suite was not rerun for this
+smoke check.
+
+The original database was inspected through an existing authenticated pgAdmin
+query session using read-only SELECT statements. It contained three meetings,
+three documents, four items, five evidence records, three PDF content records
+and no canonical pages. All content remains unverified and pending, including
+one placeholder hash. No orphan references, duplicate identity keys, missing
+content links, invalid content hashes or storage keys, or stored URL
+normalization mismatches were found in the checks. Physical storage for the
+original was not verified.
+
+The live history records successful V1 `-700134485`, V2 `-149604336` and V3
+`246413449`. The supplied December 25 backup records V2 `703471429` with the
+same installation timestamp and no V3. The change in the V2 history checksum
+is confirmed, but the action or operator responsible is unknown. The exact
+historical V2 SQL was not recovered from the available project artifacts.
+The current working-tree V3 resolves to `-1749419245`; the committed V3 in
+HEAD resolves to the live `246413449`. The current V3 therefore cannot validate
+against the live history as it stands.
+
+The live catalog matches the disposable current schema for all 53 columns,
+32 constraints and 22 indexes. The live URL normalizer differs from the current
+definition in its port-range validation and numeric default-port handling.
+The existing stored URL keys matched the live normalizer. The recovery database
+exists, but a separate authenticated query connection was unavailable. Its live
+schema and history remain unverified.
+
+### Reconciliation decision gate
+
+Do not repair or migrate the original or recovery database yet. First obtain a
+fresh backup and an authenticated read-only recovery preflight. Retain the
+backup and original history as audit evidence. Review the corrected V3 and a
+forward-only V4 that makes the normalizer definition explicit and idempotent.
+Rehearse any proposed history reconciliation and V4 on a new isolated clone,
+then compare schema, function, history, IDs, counts and references with the
+fresh-install result. Inspect the full proposed Flyway repair effects before
+approval, since repair can alter more than one history entry.
+
+Keeping the corrected V3 would require an explicitly approved, documented V3
+checksum repair for the original before validation can pass. That repair would
+change history metadata without executing the corrected V3, so V4 must establish
+the missing function change and the audit record must retain the original
+checksum and SQL provenance. Restoring the committed V3 avoids that metadata
+change but its unconditional identity constraint addition conflicts with a
+fresh current V2. That alternative needs a separately reviewed fresh-install
+strategy and a forward correction. No reconciliation action was performed on
+the original or recovery database during this preflight.
+
+Take a fresh custom-format backup of the original and preserve the existing
+backup. Verify the archive with `pg_restore --list` and restore it into a new
+isolated database. Capture its history and row/ID checks before rehearsing the
+approved repair and V4. Check the entire history afterward, the normalizer,
+all constraints and indexes, and the application workflows against the clone.
+Keep original history and migration artifacts with the rehearsal evidence.
+
+If validation fails, stop and retain the original database. For a failed
+cutover, restore the verified backup into a separate database, validate it,
+and obtain approval before switching the application to it. Account for writes
+since the backup before any cutover. Flyway repair cannot roll back schema
+changes or restore provenance. Any original-database history repair, migration
+or cutover needs Michael's explicit approval after the clone rehearsal.
+
+### V4 preparation and isolated rehearsal
+
+The original and recovery databases were inspected through authenticated
+read-only pgAdmin queries. Both record V1 `-700134485`, V2 `-149604336` and
+V3 `246413449` as successful. Both have three meetings, three documents,
+four items, five evidence records, three content records and no canonical
+pages. The recovery catalog has the same columns, indexes and normalizer as
+the original. Seven CHECK definitions render equivalent casts differently.
+The checked identity and reference preconditions passed.
+
+The prepared `V4__reconcile_url_normalizer.sql` installs the corrected
+normalizer and rejects any stored document or meeting URL key that would
+change. It does not rewrite keys or project data. Review this SQL before live
+deployment. V1, V2 and the existing V3 file were not changed for this rehearsal.
+
+The pgAdmin backup job stalled without a usable archive. A private read-only
+logical snapshot of the original was used to construct a new isolated
+PostgreSQL 17 clone. Before repair, every project row and history entry,
+column, constraint, index, function and sequence state matched the snapshot.
+This snapshot is not a substitute for a fresh full live backup.
+
+Flyway validation on the clone identified the expected V3 checksum mismatch.
+Flyway repair aligned exactly one entry, V3, with zero removed or deleted
+entries. Only its checksum changed. V4 then applied successfully and Flyway
+validation passed. All project rows, identifiers, columns, constraints, indexes
+and sequences remained unchanged. The function matched the corrected
+definition. A mismatched-key negative test failed as intended and rolled back.
+The normalizer checks passed.
+
+A pre-repair clone archive was restored into a separate disposable database.
+Rows, history, columns, indexes, function and sequences matched the original
+snapshot. CHECK definitions matched after accounting for PostgreSQL's
+dump/restore cast rendering.
+
+The approval gate above was satisfied for the original database only. The
+following live verification supersedes the historical preflight and decision
+gate. Recovery and integration databases remain untouched.
+
+### Approved live reconciliation — 2026-12-26
+
+Michael explicitly approved the original-only V3 checksum reconciliation and V4
+migration after successful disposable rehearsal, subject to backup and preflight
+checks. The fresh custom-format backup `city_decisions_tracker_final_backup.dump`
+was restored successfully into an isolated PostgreSQL 17.12 cluster. Its SHA-256
+was `a734ccac7c7c51346c2f80f930263d89de04a6686a16f474b539e09f8b488fbb`.
+Restored records, columns, indexes, function and sequences matched the rehearsal
+snapshot. All 32 constraints matched after accounting for equivalent cast
+rendering. The isolated server was stopped.
+
+Immediately before repair, the live read-only snapshot matched the rehearsal
+in full. Flyway aligned only V3 from `246413449` to `-1749419245`, with zero
+removed or deleted entries. The other history entries and all project data
+remained unchanged. V4 then applied successfully, and full Flyway validation
+passed. The final successful history is
+
+| Version | Checksum |
+| --- | --- |
+| V1 | `-700134485` |
+| V2 | `-149604336` |
+| V3 | `-1749419245` |
+| V4 | `590071189` |
+
+Post-migration and post-startup comparisons preserved all project rows and IDs,
+relationships, columns, constraints, indexes and sequences. Counts remained
+3 meetings, 3 documents, 4 items, 5 evidence records, 3 PDF contents and 0
+canonical pages. Read-only URL checks confirmed numeric default-port removal,
+path and query preservation, and rejection of out-of-range ports. The Java 21
+application started on loopback, returned HTTP 200 with health UP, and was
+stopped after verification.
+
+The V3 repair changed metadata only and did not execute corrected V3 SQL.
+It does not prove recovery of the historical SQL artifact. The earlier V2
+checksum discrepancy remains documented above. Preserve the verified backup
+and rehearsal evidence for recovery and audit. No recovery or integration
+database was changed, and no Git commit, merge or push was performed.
+
+---
+
+## Phase 19 — Final Application and Database Consolidation
+
+### Objective
+
+Consolidate the verified frontend, backend and database
+implementations into a common application branch while
+preserving existing functionality, migration history,
+verification evidence and database integrity.
+
+### Phase 19.1 — Repository Synchronization
+
+Status: COMPLETED
+
+The integration branch `integration/final-system-testing`
+was synchronized with its remote counterpart at commit
+`bce67c5`.
+
+Michael's updated implementation was identified at commit
+`52701d7` on `feature/frontend-integration`.
+
+The main branch also contained the consolidated Week 1
+frontend, backend and database deliverable evidence.
+
+The Week 1 documentation merge into main does not establish
+that the complete application implementation has been merged.
+
+### Phase 19.2 — Implementation and Migration Comparison
+
+Status: COMPLETED
+
+The integration branch was compared directly with Michael's
+updated implementation.
+
+The comparison identified:
+
+- Identical V1 and V2 migration files.
+- Two additional database migrations, V3 and V4.
+- Documentation updates covering implementation status,
+  database reconciliation and verification history.
+- Non-functional end-of-file differences in selected
+  application source files.
+- Frontend Firebase configuration present in the integration
+  branch that must be preserved.
+
+Selective incorporation was chosen to preserve the existing
+verified integration implementation and frontend configuration.
+
+This approach incorporates selected file contents without
+creating a Git merge relationship between the branches.
+
+Final branch ancestry and pull request strategy remain
+subject to coordinated team review.
+
+### Phase 19.3 — Independent Database Migration Verification
+
+Status: COMPLETED
+
+Verification date: December 28, 2026.
+
+A custom-format PostgreSQL backup of the existing V2
+integration database was created and restored into a
+separate verification database.
+
+#### Verification Environment
+
+| Component | Configuration |
+| --- | --- |
+| Integration source commit | `bce67c5` |
+| Migration source commit | `52701d7` |
+| Java | 21.0.6 |
+| Spring Boot | 4.2.0 |
+| PostgreSQL | 17.12 |
+| Verification branch | `verification/v3-v4-migrations` |
+| Original database | `city_decisions_tracker_integration` |
+| Verification database | `city_decisions_tracker_migration_test` |
+| Verification application port | 8082 |
+| Backup size | 35,678 bytes |
+| Restore exit code | 0 |
+
+#### Flyway Verification Results
+
+| Version | Checksum | Result |
+| --- | --- | --- |
+| V1 | -700134485 | SUCCESS |
+| V2 | -149604336 | SUCCESS |
+| V3 | -1749419245 | SUCCESS |
+| V4 | 590071189 | SUCCESS |
+
+All four migrations were successfully validated.
+
+V3 and V4 were applied normally through Flyway without
+requiring checksum repair or manual history modification.
+
+#### Record Preservation Results
+
+| Table | Before | After | Result |
+| --- | --- | --- | --- |
+| meetings | 2 | 2 | PASS |
+| documents | 3 | 3 | PASS |
+| pdf_contents | 3 | 3 | PASS |
+| pdf_content_pages | 12 | 12 | PASS |
+| items | 0 | 0 | PASS |
+| evidence | 0 | 0 | PASS |
+
+All four populated table fingerprints matched between the
+original and migrated databases.
+
+Additional integrity checks confirmed:
+
+- Zero document URL normalization mismatches.
+- Zero meeting URL normalization mismatches.
+- Zero orphaned documents.
+- Zero orphaned extracted pages.
+- Validated meeting identity constraint.
+- Fallback unique index covering NULL and blank stable IDs.
+- Successful JPA and reviewer authentication initialization.
+- Application health status UP.
+
+V3 and V4 were applied in 33 milliseconds.
+
+Spring Boot started successfully in 5.349 seconds.
+
+The original integration database was not upgraded.
+
+#### Verification Limitations
+
+- No populated item or evidence records were present in
+  the restored migration dataset.
+- Physical PDF files were outside the migration test scope.
+- The full automated regression suite was not repeated.
+- Exhaustive URL normalization and uniqueness behavior
+  testing was outside this verification scope.
+- Existing document provenance questions remain separate
+  from migration compatibility.
+
+Detailed migration evidence is recorded in:
+
+- [API Contract](../API_Contract.md)
+- [Database Design Decisions](DATABASE_DESIGN_DECISIONS.md)
+- [Project README](../README.md)
+
+### Phase 19.4 — Application Branch Consolidation
+
+Status: IN PROGRESS
+
+The verified V3 and V4 migration files are being incorporated
+from commit `52701d7` into `integration/final-system-testing`.
+
+The following documentation is being reconciled:
+
+- API_Contract.md
+- README.md
+- docs/DATABASE_DESIGN_DECISIONS.md
+- docs/IMPLEMENTATION_PLAN.md
+
+Consolidation must preserve:
+
+- Existing verified backend workflows.
+- Frontend integration and Firebase configuration.
+- V1 and V2 migration integrity.
+- Michael's historical database reconciliation evidence.
+- Edward's independent migration verification evidence.
+- Existing database approval and authorization boundaries.
+
+The consolidated changes must be reviewed before committing
+and pushing the integration branch.
+
+### Phase 19.5 — Outstanding Issue Resolution
+
+Status: PENDING
+
+Investigate and resolve the remaining identified issues:
+
+1. Undefined API routes reportedly return HTTP 500 instead
+   of the expected HTTP 404 response.
+
+2. An intermittent HTTP 403 response was observed during
+   browser-based reviewer operations. The exact CSRF-related
+   cause remains unconfirmed.
+
+3. Remaining source provenance questions concerning selected
+   documents in the original integration database require
+   coordinated investigation.
+
+Any modifications must preserve existing security controls,
+database integrity and verified application functionality.
+
+### Phase 19.6 — Targeted Consolidated Application Verification
+
+Status: PENDING
+
+Perform targeted verification of the consolidated application
+in an approved isolated environment.
+
+Verification should prioritize:
+
+- Successful application startup with V1 through V4.
+- Reviewer authentication and CSRF protection.
+- Undefined API route error handling.
+- Document upload and retrieval.
+- Duplicate and conflict response behavior.
+- Item and evidence management.
+- Publication and public search.
+- Public item details and JSON export.
+
+Reuse existing verification evidence where appropriate.
+
+Additional regression testing should be proportionate to the
+changes introduced during consolidation and issue resolution.
+
+Do not run database-writing tests against the original
+integration database.
+
+### Phase 19.7 — Coordinated Team Acceptance
+
+Status: PENDING
+
+Coordinate final application acceptance with:
+
+- Sam: Frontend implementation and user workflows.
+- Edward: Backend APIs, security and application integration.
+- Michael: Database migrations, constraints and data integrity.
+
+Confirm the final application branch, pull request strategy,
+database upgrade procedure and remaining acceptance criteria.
+
+No final application merge into main should occur without
+coordinated team approval.
+
+### Phase 19.8 — Final Documentation and Handover
+
+Status: PENDING
+
+Prepare the final project handover, including:
+
+- Application architecture and implementation summary.
+- Environment setup instructions.
+- Database migration and recovery procedures.
+- API contract documentation.
+- Frontend integration instructions.
+- Verification and regression evidence.
+- Known limitations and outstanding issues.
+- Final team acceptance record.
+
+Ensure that documentation accurately distinguishes verified
+results, reported results and pending activities.
+
+### Database Upgrade Authorization
+
+Michael's December 26 approval applied to the specific
+original database reconciliation documented in his environment.
+
+Edward's December 28 verification did not require Flyway
+repair and does not authorize upgrading the original
+integration database.
+
+Any future upgrade requires explicit approval, a verified
+backup, appropriate preflight checks and a recovery procedure.
+
+Flyway repair must not be performed merely because another
+database environment previously required it.

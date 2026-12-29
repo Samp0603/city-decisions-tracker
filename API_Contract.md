@@ -2,12 +2,12 @@
 
 Frontend (Sam) | Backend (Edward) | Database (Michael)
 
-Version: 1.5
-Last Updated: December 25, 2026
-Status: Integrated application locally verified; coordinated team acceptance pending
+Version: 1.7
+Last Updated: December 28, 2026
+Status: Integrated application locally verified; isolated Flyway V3 and V4 migration verification completed; coordinated team acceptance and live database upgrade approval pending
 ---
 
-This documentation revision consolidates the Database V2 foundation, frontend integration, backend API implementation through Phase 17, and Phase 18 local system integration verification.
+This documentation revision consolidates the Database V2 foundation, frontend integration, backend API implementation through Phase 17, Phase 18 local system integration verification, and Phase 19 database migration verification and application branch consolidation.
 
 The integrated reviewer workflow, evidence management, decision status validation, publication, public search, item details, JSON export and access control have been locally verified.
 
@@ -495,7 +495,7 @@ Requirements:
 The frontend will submit null when the summary
 field is left empty.
 
-The agreed field must be supported by the planned item APIs:
+The agreed field is supported by the integrated item APIs:
 
 - POST /api/reviewer/items
 - PUT /api/reviewer/items/{id}
@@ -557,21 +557,21 @@ Duplicate official item numbers within the same meeting return HTTP 409 with err
 
 General item updates cannot publish records. The current implementation returns modified published records to draft while preserving the publication state of unchanged records. This behaviour remains subject to team confirmation.
 
-### Private Reviewer — Evidence (planned)
+### Private Reviewer — Evidence
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| POST | /reviewer/items/{id}/evidence | Add evidence |
-| PUT | /reviewer/items/{id}/evidence/{evidenceId} | Update evidence |
-| DELETE | /reviewer/items/{id}/evidence/{evidenceId} | Remove evidence |
+| POST | /reviewer/items/{id}/evidence | Add evidence (implemented) |
+| PUT | /reviewer/items/{id}/evidence/{evidenceId} | Update evidence (implemented) |
+| DELETE | /reviewer/items/{id}/evidence/{evidenceId} | Remove evidence (implemented) |
 
-### Public (planned)
+### Public
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| GET | /items | Search published records |
-| GET | /items/{id} | Retrieve published item details |
-| GET | /items/export | Export published records |
+| GET | /items | Search published records (implemented) |
+| GET | /items/{id} | Retrieve published item details (implemented) |
+| GET | /items/export | Export published records (implemented) |
 
 All document and reviewer endpoints require
 authorized reviewer access.
@@ -761,7 +761,7 @@ Document record was returned.
 The frontend will display duplicate PDF feedback
 and use the returned documentId and meetingId.
 
-The implementation returns 200 for an existing association and 201 for a new association. `duplicate` is true when the association, database content or verified stored bytes were reused. It does not mean that the returned document ID is necessarily an existing association. Both conflict mappings are implemented in GlobalExceptionHandler; live verification remains pending for this frontend integration.
+The implementation returns 200 for an existing association and 201 for a new association. `duplicate` is true when the association, database content or verified stored bytes were reused. It does not mean that the returned document ID is necessarily an existing association. Both conflict mappings are implemented in GlobalExceptionHandler and covered by backend tests. Duplicate and conflict handling have also been verified through local runtime API checks. The official Dublin agenda and minutes were verified in an isolated reconciliation environment, including physical PDF storage and persistence of all 11 extracted pages.
 
 ---
 
@@ -1918,13 +1918,13 @@ Current browser workflow: sign in → upload with stableSourceId or meetingSourc
 
 Document listing, document metadata retrieval, reviewer item listing, individual item retrieval, draft creation and item updates are implemented and verified at the backend API level.
 
-Frontend integration of these additional endpoints remains pending.
+The frontend is integrated with these additional endpoints. Backend API behavior has been verified through automated tests and runtime API checks. Local browser verification has covered reviewer authentication, document workflows, draft creation, evidence management, publication, public search, item details and JSON export. Coordinated team acceptance remains pending.
 
 Evidence management and publication endpoints are implemented and tested.
 
 Public search, public item details and JSON export have been implemented and locally verified.
 
-`ITEM_API_AVAILABLE` in `frontend/js/api.js` must remain false until the required backend APIs are integrated with the frontend and verified. No sample data is substituted for backend results.
+`ITEM_API_AVAILABLE` in `frontend/js/api.js` is true for the integrated backend routes. No sample data is substituted for backend results.
 
 
 The frontend uses the Fetch API and relative
@@ -2286,11 +2286,11 @@ The following are outside the initial project scope:
 
 ## 37. Contract Approval and Outstanding Decisions
 
-Implementation status reflects the Database V2 foundation at commit `5439ec0`, frontend integration at commit `5f0f1b6`, Windows PDF storage compatibility at commit `c2eed67`, and backend workflow implementation through commit `5bf37c5`.
+Implementation status reflects the Database V2 foundation at commit `5439ec0`, frontend integration at commit `5f0f1b6`, Windows PDF storage compatibility at commit `c2eed67`, backend workflow implementation through commit `5bf37c5`, and local system integration verification at commit `bce67c5`. Database V3 and V4 migrations were incorporated from Michael's verified commit `52701d7`.
 
-Backend Phases 12–17 have been implemented and locally verified through targeted automated tests and runtime API checks. The frontend and backend branches are being consolidated in `integration/final-system-testing`.
+Backend Phases 12–17 have been implemented and locally verified through targeted automated tests and runtime API checks. Phase 18 regression verification passed 317 distinct backend tests across two runs, with zero failures and zero errors. All six frontend automated integration tests passed. Michael subsequently reported a separate successful regression run of 317 tests with zero failures, errors or skips.
 
-Complete backend regression testing, integrated frontend workflow verification, official source provenance confirmation and coordinated team acceptance remain pending.
+Local browser workflow verification and isolated Dublin fixture reconciliation have been completed. Phase 19.3 independently verified Flyway V3 and V4 against a restored copy of the existing V2 integration database. All four migrations succeeded, application health was UP, and all four populated table fingerprints matched the original database. Coordinated team acceptance, remaining source provenance questions in the original integration database, and approval to upgrade the original database remain outstanding.
 
 ### Agreed Design Directions
 
@@ -2346,8 +2346,7 @@ Complete backend regression testing, integrated frontend workflow verification, 
 
 ### Final Approval
 
-Database architecture decisions are approved by Michael on 2026-12-16 and
-recorded in `docs/DATABASE_DESIGN_DECISIONS.md`. The authentication and document endpoints are implemented; coordinated live browser integration verification remains pending. This documentation revision does not authorize database changes.
+Database architecture decisions are approved by Michael on 2026-12-16 and recorded in `docs/DATABASE_DESIGN_DECISIONS.md`. Authentication, document, reviewer item and evidence management, publication, public search, item details and JSON export endpoints are implemented and locally verified. Isolated Flyway V3 and V4 migration verification was successfully completed on December 28, 2026. Coordinated team acceptance and explicit approval to upgrade the original integration database remain pending. This documentation revision does not authorize changes to the original database.
 
 The team has agreed on the overall design direction.
 
@@ -3294,3 +3293,125 @@ The frontend, backend and database components have demonstrated functional inter
 Local verification does not constitute final production readiness or coordinated team acceptance.
 
 Final approval remains subject to joint verification by the frontend, backend and database team members and the project coordinator.
+
+---
+
+## Phase 19.3 — Database Migration Verification
+
+### Verification Date
+
+December 28, 2026
+
+### Objective
+
+Independently verify the compatibility of Michael's V3 and V4
+Flyway migrations with the existing V2 integration database
+without modifying the original database or its stored records.
+
+### Verification Environment
+
+- Source integration commit: `bce67c5`
+- Migration source commit: `52701d7`
+- Verification branch: `verification/v3-v4-migrations`
+- Java: 21.0.6
+- Spring Boot: 4.2.0
+- PostgreSQL: 17.12
+- Verification database: `city_decisions_tracker_migration_test`
+- Verification application port: 8082
+- Database backup format: PostgreSQL custom format
+- Database backup size: 35,678 bytes
+- Database restoration exit code: 0
+
+### Flyway Migration Results
+
+| Version | Description | Checksum | Result |
+| --- | --- | --- | --- |
+| V1 | Create core schema | -700134485 | SUCCESS |
+| V2 | Shared PDF content and identity keys | -149604336 | SUCCESS |
+| V3 | Reconcile meeting and document schema | -1749419245 | SUCCESS |
+| V4 | Reconcile URL normalizer | 590071189 | SUCCESS |
+
+All four migrations were successfully validated. V3 and V4
+were applied to the restored V2 database without migration
+errors or checksum repair.
+
+The final database schema version is V4.
+
+### Record Preservation Results
+
+| Table | Before | After | Result |
+| --- | --- | --- | --- |
+| meetings | 2 | 2 | PASS |
+| documents | 3 | 3 | PASS |
+| pdf_contents | 3 | 3 | PASS |
+| pdf_content_pages | 12 | 12 | PASS |
+| items | 0 | 0 | PASS |
+| evidence | 0 | 0 | PASS |
+
+### Database Fingerprint Verification
+
+| Table | Matching MD5 fingerprint | Result |
+| --- | --- | --- |
+| meetings | 664b4571c5f223fec7336dd2462cf656 | PASS |
+| documents | ec015a962f203263696e7180aee685fc | PASS |
+| pdf_contents | e0fa274da33a4881def8743bbc919bbe | PASS |
+| pdf_content_pages | a035d30890ba1de5b98d662042576528 | PASS |
+
+All four populated table fingerprints matched between the
+original integration database and the migrated verification
+database, providing strong evidence of record, metadata,
+relationship and extracted text preservation.
+
+### Database Integrity Verification
+
+| Verification | Result |
+| --- | --- |
+| Document URL normalization mismatches | 0 |
+| Meeting URL normalization mismatches | 0 |
+| Orphaned documents | 0 |
+| Orphaned extracted pages | 0 |
+| Meeting identity constraint validated | TRUE |
+| Fallback unique index present | PASS |
+| NULL stable source ID included in fallback predicate | PASS |
+| Blank stable source ID included in fallback predicate | PASS |
+
+### Application Startup Verification
+
+- Production source files compiled: 88
+- Test source files compiled: 30
+- Flyway migrations validated: 4
+- New migrations applied: 2
+- Migration execution time: 33 milliseconds
+- Application startup time: 5.349 seconds
+- JPA initialization: SUCCESS
+- Reviewer authentication initialization: SUCCESS
+- Tomcat startup on port 8082: SUCCESS
+- Application health endpoint: UP
+
+### Verification Limitations
+
+- The restored database contained no item or evidence records.
+  Preservation of populated item and evidence tables was not
+  independently demonstrated by this migration verification.
+- Physical PDF files were outside the scope of this database
+  migration verification.
+- Test sources were compiled, but the full automated regression
+  suite was not repeated during this verification.
+- The fallback index definition was inspected; exhaustive
+  behavioral testing of its uniqueness rules was not performed.
+- Source provenance questions concerning documents in the
+  original integration database remain separate from migration
+  compatibility verification.
+- The original integration database was not upgraded.
+
+### Conclusion
+
+Phase 19.3 was successfully completed. Flyway V3 and V4
+demonstrated compatibility with the verified V2 integration
+dataset in an isolated environment.
+
+The verified migration files are suitable for incorporation
+into the consolidated application branch.
+
+Upgrading the original integration database remains subject
+to explicit approval and coordinated team acceptance.
