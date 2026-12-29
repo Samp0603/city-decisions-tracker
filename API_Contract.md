@@ -3415,3 +3415,80 @@ into the consolidated application branch.
 
 Upgrading the original integration database remains subject
 to explicit approval and coordinated team acceptance.
+
+---
+
+## Phase 19.5.1 — Undefined API Route Error Handling
+
+**Verification date:** December 28, 2026
+**Status:** Corrected and independently verified in isolation
+**Verification commit:** `ef00e21`
+
+### Issue and Root Cause
+
+Undefined API routes incorrectly returned HTTP 500 instead of HTTP 404.
+
+Runtime application logs confirmed that Spring MVC raised `NoResourceFoundException`, which was intercepted by the generic exception handler in `GlobalExceptionHandler.java`.
+
+### Implementation Correction
+
+The global exception handler was extended to handle:
+
+- `NoResourceFoundException`
+- `NoHandlerFoundException`
+
+Both exceptions are mapped to HTTP 404 using the existing standardized API error response structure.
+
+The existing generic exception handler was preserved for unexpected application failures.
+
+### Standard Undefined Endpoint Response
+
+HTTP status: `404 Not Found`
+
+```json
+{
+  "success": false,
+  "status": 404,
+  "code": "NOT_FOUND",
+  "message": "The requested endpoint was not found."
+}
+```
+
+### Independent Verification Environment
+
+| Attribute | Value |
+|---|---|
+| Workspace | city-decisions-tracker-migration-test |
+| Verification branch | verification/v3-v4-migrations |
+| Application port | 8082 |
+| Database | city_decisions_tracker_migration_test |
+| Java version | 21 |
+| Flyway migration level | V4 |
+| Compilation result | BUILD SUCCESS |
+| Java source files compiled | 88 |
+| Compilation duration | 5.167 seconds |
+
+### Targeted Runtime Verification
+
+| Endpoint | Expected | Actual | Result |
+|---|---|---|---|
+| GET /actuator/health | 200 UP | 200 UP | PASS |
+| GET /api/nonexistent-endpoint | 404 NOT_FOUND | 404 NOT_FOUND | PASS |
+| GET /api/items/nonexistent-endpoint | 400 VALIDATION_ERROR | 400 VALIDATION_ERROR | PASS |
+| GET /api/reviewer/items | 401 UNAUTHORIZED | 401 UNAUTHORIZED | PASS |
+
+**Total targeted runtime checks:** 4
+**Passed:** 4
+**Failed:** 0
+
+### Integration and Verification Boundaries
+
+The verified correction was selectively incorporated into the consolidated `integration/final-system-testing` workspace without merge conflicts.
+
+The correction required no database schema changes. All runtime verification requests were read-only.
+
+The original integration database was not targeted by this verification.
+
+The alternative `NoHandlerFoundException` path and genuine unexpected internal failure handling were not independently exercised during these targeted runtime checks.
+
+The full automated regression suite was not repeated during this step. Consolidated application verification remains pending under Phase 19.6.

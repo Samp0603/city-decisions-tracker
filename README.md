@@ -941,8 +941,11 @@ Detailed verification results are documented in
   verified V3 and V4 migrations.
 - Obtain explicit approval before upgrading the original
   integration database.
-- Investigate the reported HTTP 500 response for undefined
-  API routes instead of the expected HTTP 404 response.
+- Undefined API route error handling has been corrected and
+  independently verified in the isolated V4 environment.
+  Undefined endpoints now return HTTP 404 with the standard
+  NOT_FOUND response. All four targeted runtime checks passed.
+  Consolidated application verification remains pending.
 - Investigate the intermittent CSRF-related HTTP 403 response
   observed during local browser verification.
 - Perform targeted verification of the consolidated application.
