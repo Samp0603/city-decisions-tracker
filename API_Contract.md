@@ -3735,3 +3735,99 @@ The following actions remain subject to explicit authorization:
 - Migration or repair of the original integration database.
 
 Phase 19.5.3 investigation is complete. Outstanding corrective data operations remain separately tracked and do not prevent progression to Phase 19.6 targeted application verification.
+
+---
+
+## Backend Refinement and Final Regression Verification
+
+**Date:** December 30, 2026
+**Backend developer:** Edward Ssevume
+**Working branch:** `feature/backend-refinement`
+**Shared baseline:** `12df6d7`
+**Status:** Backend implementation and regression verification completed; publication pending.
+
+### 1. Objective
+
+Following the team's repository consolidation and agreement to refine the existing implementation, the backend was reviewed to improve code quality, maintainability and defensive programming while preserving the established system architecture, database design, API contract and existing functionality.
+
+### 2. Backend Code Refinements
+
+Three narrowly scoped corrections were implemented:
+
+| Component | Refinement |
+|---|---|
+| `AuthController.java` | Added null filtering when extracting granted authority strings before evaluating reviewer roles. |
+| `DocumentUploadService.java` | Removed a duplicate `Meeting` import. |
+| `HttpUrlValidator.java` | Removed a redundant scheme null check while preserving existing HTTP and HTTPS URL validation behavior. |
+
+The changes comprised three insertions and three deletions across three Java source files.
+
+No REST endpoints, request or response structures, database migration scripts, test source files or frontend files were modified by these backend refinements.
+
+### 3. Regression Verification
+
+Testing was performed using Java 21.0.6, Spring Boot 4.2.0, PostgreSQL 17.12 and the Maven Wrapper.
+
+All database-dependent tests were configured to use the authorized disposable database `city_decisions_tracker_test`, with separate automated PDF storage and the official Dublin PDF fixtures.
+
+| Verification activity | Result |
+|---|---|
+| Targeted URL validation and document upload request tests | 56/56 passed |
+| Initial comprehensive regression | 286 passed; 31 configuration errors |
+| Corrected comprehensive regression | 311 passed; 6 authentication configuration errors |
+| Targeted authentication regression | 6/6 passed |
+| Consolidated distinct backend tests | 317/317 passed |
+| Unresolved automated test errors | 0 |
+| Assertion failures | 0 |
+| Skipped tests in the corrected comprehensive run | 0 |
+| Dublin fixture integration tests | 4/4 passed |
+
+The initial regression errors were caused by missing Flyway database credentials. After correcting the database connection configuration, the remaining six authentication errors were traced to missing reviewer environment variables.
+
+Both configuration issues were resolved without further application source code changes.
+
+All 317 distinct backend tests passed across the corrected comprehensive regression and the targeted authentication regression. This represents consolidated verification across two complementary runs, rather than a single successful comprehensive Maven execution.
+
+The targeted authentication regression completed with `BUILD SUCCESS` and Maven exit code `0`.
+
+### 4. Database Migration Verification
+
+Flyway successfully validated all four migrations and upgraded the dedicated test database from schema version V2 to V4.
+
+The subsequent authentication regression confirmed that the database remained at version V4, with all four migrations successfully validated and no additional migration required.
+
+The testing configuration targeted the disposable test database only. No migration repair, schema reset or original project database modification was authorized or performed as part of this regression procedure.
+
+### 5. Existing Functionality Preservation
+
+The regression suite provided successful verification of the existing tested backend functionality, including:
+
+- Reviewer authentication and session management.
+- Document upload request validation.
+- HTTP and HTTPS URL validation.
+- PDF storage, extraction and processing.
+- Shared PDF content and duplicate detection.
+- Official Dublin fixture processing.
+- Database persistence and entity relationships.
+- Decision status and evidence validation.
+- Reviewer item management and publication.
+- Public search and JSON export.
+- API response serialization and exception handling.
+
+The existing undefined API endpoint correction returning HTTP 404 was preserved.
+
+### 6. Outstanding Matters and Verification Limitations
+
+The previously reported intermittent browser HTTP 403 behavior remains an outstanding investigation item because its original root cause has not been conclusively established.
+
+The previously documented document provenance and classification concerns remain subject to separate, authorized data reconciliation and team coordination.
+
+The successful regression results do not establish that these outstanding matters have been resolved.
+
+### 7. Backend Refinement Conclusion
+
+The backend code refinement and regression verification activities are complete within the agreed scope.
+
+The established API contract, database migration files and existing test suite have been preserved. All 317 distinct backend tests have been successfully verified, with no unresolved automated test errors.
+
+Final documentation review, Git publication and coordinated team acceptance remain the next activities.

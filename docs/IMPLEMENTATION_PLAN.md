@@ -715,3 +715,110 @@ No replacement of Document 3 is recommended on the available evidence. Its binar
 Phase 19.5 investigation activities are complete. Deferred corrective operations remain separately tracked and must not be performed without explicit authorization.
 
 The next activity is Phase 19.6 targeted consolidated application verification. Verification must use an appropriately isolated environment and must not trigger unauthorized migrations against the original integration database.
+
+---
+
+## Backend Refinement — Implementation and Verification Completion Report
+
+- **Date:** December 30, 2026
+- **Responsible developer:** Edward Ssevume
+- **Shared baseline:** `12df6d7`
+- **Working branch:** `feature/backend-refinement`
+- **Status:** Implementation and regression verification completed; final publication pending.
+
+### 1. Team Coordination and Agreed Scope
+
+Following the consolidation of the shared repository, the team agreed to refine the existing implementation while preserving all completed contributions and Week 1 deliverable evidence.
+
+Responsibilities were allocated as follows:
+
+- Sam: Frontend refinement.
+- Edward: Backend refinement.
+- Michael: Database refinement.
+
+The backend refinement focused on code quality, defensive programming, maintainability and regression verification without introducing unnecessary architectural or functional changes.
+
+### 2. Backend Implementation Progress
+
+| Activity | Description | Status |
+|---|---|---|
+| B0 | Repository preparation and shared baseline synchronization | Complete |
+| B1 | Backend code inspection and assessment | Complete |
+| B2 | Targeted backend code corrections | Complete |
+| B3 | Outstanding backend and API issue assessment | Complete |
+| B4 | PDF processing and storage assessment | Complete |
+| B5 | Existing backend functionality assessment | Complete |
+| B6 | Final backend regression verification | Complete |
+| B7 | Documentation, publication and team communication | In progress |
+
+### 3. Implemented Code Corrections
+
+The following three narrowly scoped corrections were completed:
+
+1. Added null-authority filtering in `AuthController.java` to prevent potential null-pointer errors during role extraction.
+2. Removed a duplicate `Meeting` import from `DocumentUploadService.java`.
+3. Removed a redundant scheme null check from `HttpUrlValidator.java` while preserving existing URL validation behavior.
+
+The application source changes comprised three insertions and three deletions across three Java files.
+
+No database migration scripts, test source files, frontend files or established API structures were modified during this backend refinement.
+
+### 4. Regression Verification Results
+
+| Verification activity | Result |
+|---|---|
+| Targeted backend unit tests | 56/56 passed |
+| Initial comprehensive regression | 286 passed; 31 configuration errors |
+| Corrected comprehensive regression | 311 passed; 6 configuration errors |
+| Targeted authentication regression | 6/6 passed |
+| Consolidated distinct backend tests | 317/317 passed |
+| Assertion failures | 0 |
+| Unresolved automated test errors | 0 |
+| Skipped tests in the corrected comprehensive run | 0 |
+| Official Dublin fixture integration tests | 4/4 passed |
+| Flyway migration validation | 4/4 successful |
+
+The initial regression encountered missing Flyway database credentials. After correcting the database configuration, the remaining authentication errors were traced to missing reviewer environment variables.
+
+Both configuration issues were resolved without further application source code modifications.
+
+All 317 distinct backend tests passed across the corrected comprehensive regression and targeted authentication regression. A single successful comprehensive execution of all 317 tests was not performed.
+
+The final targeted authentication regression returned `BUILD SUCCESS` with Maven exit code `0`.
+
+### 5. Database and Storage Safety
+
+Regression testing used the authorized disposable PostgreSQL database `city_decisions_tracker_test` and separate automated PDF storage.
+
+Flyway successfully validated all four migrations and upgraded the test database from V2 to V4.
+
+Subsequent authentication testing confirmed that the database remained at V4, with no further migration required.
+
+Temporary testing environment variables were restored following execution.
+
+No original project database modifications, migration repairs or schema resets were performed as part of the backend refinement regression procedure.
+
+### 6. Outstanding Matters
+
+| Matter | Status |
+|---|---|
+| Undefined API endpoints returning HTTP 500 | Previously corrected and verified; correction preserved |
+| Intermittent browser HTTP 403 behavior | Original root cause remains unconfirmed |
+| Document provenance and classification concerns | Pending separate authorized data reconciliation |
+| Backend Git publication | Pending |
+| Coordinated team acceptance | Pending |
+
+The successful automated regression results do not establish that the outstanding browser behavior or document provenance concerns have been resolved.
+
+### 7. Completion and Handover Criteria
+
+The remaining backend refinement activities are:
+
+- Complete and review the updated project documentation.
+- Verify the final repository changes and whitespace consistency.
+- Commit the approved backend refinements and documentation.
+- Publish the backend refinement branch.
+- Communicate the completed work and verification results to the team.
+- Support coordinated team acceptance and integration into the shared main branch.
+
+The backend implementation and regression verification are complete within the agreed refinement scope. No additional application source changes or regression executions are planned unless new defects, integration conflicts or acceptance requirements arise.

@@ -24,8 +24,7 @@ public class HttpUrlValidator
 
             String scheme = uri.getScheme();
 
-            return scheme != null
-                    && ("http".equalsIgnoreCase(scheme)
+            return ("http".equalsIgnoreCase(scheme)
                     || "https".equalsIgnoreCase(scheme))
                     && uri.getHost() != null
                     && uri.getUserInfo() == null
