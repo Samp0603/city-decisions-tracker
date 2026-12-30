@@ -8,12 +8,12 @@ async function displayUpload(data) {
 
     let status = label(data.extractionState);
 
-// Display Duplicate PDF Information
+    // Display Duplicate PDF Information
 
-if (data.duplicate) {
+    if (data.duplicate) {
 
-    status += " - Duplicate PDF content detected";
-}
+        status += " - Duplicate PDF content detected";
+    }
 
     $("extraction").textContent = status;
     $("uploadIdentity").textContent = "Document #" + data.documentId + " · Meeting #" + data.meetingId;

@@ -1924,7 +1924,7 @@ Evidence management and publication endpoints are implemented and tested.
 
 Public search, public item details and JSON export have been implemented and locally verified.
 
-`ITEM_API_AVAILABLE` in `frontend/js/api.js` is true for the integrated backend routes. No sample data is substituted for backend results.
+The frontend uses the integrated backend routes directly. No sample data is substituted for backend results.
 
 
 The frontend uses the Fetch API and relative

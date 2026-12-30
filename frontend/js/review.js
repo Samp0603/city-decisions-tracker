@@ -20,13 +20,6 @@ const params = new URLSearchParams(
     window.location.search
 );
 
-// Get Selected Meeting
-
-function selectedMeeting() {
-
-    return String($("meeting").value);
-}
-
 // Disable Controls During Requests
 
 function lock(value) {
@@ -109,7 +102,7 @@ function resetEvidence() {
     updateSource();
 }
 
-// Filter Documents by Meeting
+// List Available Evidence Sources
 
 function refreshSources() {
 
@@ -119,9 +112,7 @@ function refreshSources() {
     );
 
     // Cross-meeting sources are allowed; show provenance for reviewer verification.
-    const meetingDocuments = documents;
-
-    for (const document of meetingDocuments) {
+    for (const document of documents) {
 
         $("documentSelect").append(
 
@@ -521,7 +512,7 @@ function validateItem(data) {
         );
     }
 
-// Validate Decision Summary Length
+    // Validate Decision Summary Length
 
     if (data.decisionSummary &&
         data.decisionSummary.length > 2000) {
@@ -711,27 +702,27 @@ evidenceForm.addEventListener(
         data.excerpt =
             data.excerpt.trim();
 
-// Validate Numeric Page References
+        // Validate Numeric Page References
 
-const pageReference = data.pageOrSection.match(
-    /^(?:page\s+)?(-?\d+(?:\.\d+)?)$/i
-);
-
-if (pageReference) {
-
-    const pageNumber = Number(pageReference[1]);
-
-    if (!Number.isSafeInteger(pageNumber) ||
-        pageNumber < 1) {
-
-        message(
-            "Page numbers must be positive whole numbers.",
-            true
+        const pageReference = data.pageOrSection.match(
+            /^(?:page\s+)?(-?\d+(?:\.\d+)?)$/i
         );
 
-        return;
-    }
-}
+        if (pageReference) {
+
+            const pageNumber = Number(pageReference[1]);
+
+            if (!Number.isSafeInteger(pageNumber) ||
+                pageNumber < 1) {
+
+                message(
+                    "Page numbers must be positive whole numbers.",
+                    true
+                );
+
+                return;
+            }
+        }
         // Validate Evidence Information
 
         if (!data.documentId ||
@@ -873,21 +864,6 @@ async function start() {
         return;
     }
 
-    if (!ITEM_API_AVAILABLE) {
-        $("documentPreview").hidden = false;
-        const input = $("previewDocumentId");
-        const retrieve = () => {
-            const id = input.valueAsNumber;
-            if (Number.isSafeInteger(id) && id > 0) showPages($("previewPages"), id);
-        };
-        $("documentPreviewForm").addEventListener("submit", event => {
-            event.preventDefault();
-            retrieve();
-        });
-        input.value = params.get("documentId") || "";
-        retrieve();
-        return;
-    }
     $("itemWorkflow").hidden = false;
 
     await run(async function () {

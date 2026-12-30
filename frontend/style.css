@@ -345,6 +345,23 @@ summary {
     margin-top: 24px;
 }
 
+/* Decision Summary */
+
+.summaryHeading {
+    margin-top: 24px;
+    margin-bottom: 12px;
+}
+
+#decisionSummary {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+textarea#decisionSummary {
+    min-height: 150px;
+    line-height: 1.6;
+}
+
 /* Footer */
 
 footer {
@@ -359,6 +376,21 @@ footer {
 
 [hidden] {
     display: none !important;
+}
+
+.skip-link {
+    position: absolute;
+    top: 0;
+    left: 16px;
+    transform: translateY(-150%);
+    padding: 12px;
+    background: white;
+    color: #07365c;
+    z-index: 10;
+}
+
+.skip-link:focus {
+    transform: translateY(0);
 }
 
 :focus-visible {
@@ -556,27 +588,9 @@ footer {
     td {
         padding: 10px;
     }
-
-/* Decision Summary */
-
-    .summaryHeading {
-        margin-top: 24px;
-        margin-bottom: 12px;
-    }
-
-    #decisionSummary {
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
-    }
-
-    textarea#decisionSummary {
-        min-height: 150px;
-        line-height: 1.6;
-    }
-
 }
+
 /* Welcome homepage */
-/* Home-page styles only; existing application styles remain in style.css. */
 .home-page main { max-width: 1120px; margin: 48px auto; }
 .home-page .welcome { display:grid; grid-template-columns:1.3fr 1fr; gap:48px; align-items:center; padding:24px 0 48px; }
 .home-page .eyebrow,.home-page .source-label { font-size:.875rem; font-weight:700; letter-spacing:.08em; color:#235878; }
@@ -593,8 +607,6 @@ footer {
 .home-page .reviewer-note { display:flex; justify-content:space-between; align-items:center; gap:24px; flex-wrap:wrap; padding:24px 0; }
 .home-page .reviewer-note p { margin-bottom:0; }
 .home-page nav [aria-current="page"] { text-decoration:underline; text-underline-offset:6px; }
-.home-page .skip-link { position:absolute; top:0; left:16px; transform:translateY(-150%); padding:12px; background:white; color:#07365c; z-index:10; }
-.home-page .skip-link:focus { transform:translateY(0); }
 .home-page a:focus-visible { outline:3px solid #ad6500; outline-offset:5px; }
 @media(max-width:760px) {
  .home-page main { margin:24px auto; }
