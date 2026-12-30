@@ -4,3 +4,5 @@ node_modules/
 .DS_Store
 Thumbs.db
 *.log
+# Firebase local deployment cache
+.firebase/

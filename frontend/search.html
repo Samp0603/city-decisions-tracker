@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>City Decisions Tracker - Search</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script defer src="js/api.js"></script>
+    <script defer src="js/search.js"></script>
+</head>
+
+<body>
+
+    <header>
+
+        <a class="brand" href="index.html">
+
+            <svg class="logo" width="36" height="36"
+                viewBox="0 0 48 48"
+                fill="currentColor" aria-hidden="true">
+
+                <polygon points="24,3 2,15 46,15"/>
+
+                <rect x="5" y="17" width="38" height="4"/>
+
+                <rect x="8" y="23" width="6" height="15"/>
+                <rect x="21" y="23" width="6" height="15"/>
+                <rect x="34" y="23" width="6" height="15"/>
+
+                <rect x="5" y="40" width="38" height="3"/>
+                <rect x="2" y="45" width="44" height="3"/>
+
+            </svg>
+
+            <span>City Decisions Tracker</span>
+
+        </a>
+
+        <nav aria-label="Main navigation">
+            <a href="index.html">Home</a>
+            <a href="search.html" class="active" aria-current="page">Public Search</a>
+            <a href="upload.html" data-private hidden>Upload</a>
+            <a href="review.html" data-private hidden>Review</a>
+            <a href="login.html" id="reviewerAccess">Reviewer Login</a>
+            <button id="logout" hidden>Logout</button>
+        </nav>
+
+    </header>
+
+    <main>
+
+        <h1>Search Decisions</h1>
+
+        <p id="message" role="status"></p>
+
+        <form id="searchForm" class="panel">
+
+            <label>
+                Keyword
+
+                <input type="text" name="keyword"
+                    placeholder="Search by keyword...">
+            </label>
+
+            <div class="filters">
+
+                <label>
+                    City
+
+                    <input type="text" name="city"
+                        maxlength="100"
+                        placeholder="All cities">
+                </label>
+
+                <label>
+                    Topic
+
+                    <input type="text" name="topic"
+                        maxlength="100"
+                        placeholder="All topics">
+                </label>
+
+                <label>
+                    Decision Status
+
+                    <select name="decisionStatus" class="statuses">
+                        <option value="">All statuses</option>
+                    </select>
+                </label>
+
+                <label>
+                    Meeting Date
+
+                    <input type="date" name="meetingDate">
+                </label>
+
+            </div>
+
+            <div class="actions">
+
+                <button type="submit">
+                    Search
+                </button>
+
+                <button type="reset" class="secondary">
+                    Clear
+                </button>
+
+                <button type="button" id="export"
+                    class="secondary" disabled>
+                    Export JSON
+                </button>
+
+            </div>
+
+        </form>
+
+        <section class="panel">
+
+            <h2 id="count">Search Results</h2>
+
+            <div class="scroll">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+                            <th>Item #</th>
+                            <th>Title</th>
+                            <th>City</th>
+                            <th>Meeting Date</th>
+                            <th>Status</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="results"></tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer>
+        City Decisions Tracker
+    </footer>
+
+</body>
+</html>

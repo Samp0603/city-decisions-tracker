@@ -39,8 +39,9 @@
 
         </a>
 
-        <nav>
-            <a href="index.html">Search</a>
+        <nav aria-label="Main navigation">
+            <a href="index.html">Home</a>
+            <a href="search.html">Public Search</a>
 
             <a href="upload.html" class="active" data-private hidden>
                 Upload
@@ -81,6 +82,20 @@
                         <input type="date"
                             name="meetingDate" required>
                     </label>
+
+                    <label>
+                        Stable Source ID
+                        <input type="text" name="stableSourceId"
+                            placeholder="Official meeting identifier">
+                    </label>
+
+                    <label>
+                        Meeting Source URL
+                        <input type="url" name="meetingSourceUrl"
+                            placeholder="https://...">
+                    </label>
+
+                    <p class="muted">Enter the stable source ID or the official meeting source URL (or both). The meeting source is separate from the document URL.</p>
 
                     <label>
                         Document Type *
@@ -133,6 +148,8 @@
 
                     <h2>Extraction Status</h2>
 
+                    <p id="uploadIdentity" hidden></p>
+
                     <p id="extraction">
                         No document uploaded.
                     </p>
@@ -145,7 +162,7 @@
                         </button>
 
                         <a id="reviewLink" class="button" hidden>
-                            Continue to Review
+                            Inspect in Review
                         </a>
 
                     </div>

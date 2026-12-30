@@ -1,155 +1,55 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>City Decisions Tracker - Search</title>
-
-    <link rel="stylesheet" href="style.css">
-
-    <script defer src="js/api.js"></script>
-    <script defer src="js/search.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Explore council decisions, their review status and the official documents behind them.">
+  <title>City Decisions Tracker - Home</title>
+  <link rel="stylesheet" href="style.css">
 </head>
-
-<body>
-
-    <header>
-
-        <a class="brand" href="index.html">
-
-            <svg class="logo" width="36" height="36"
-                viewBox="0 0 48 48"
-                fill="currentColor" aria-hidden="true">
-
-                <polygon points="24,3 2,15 46,15"/>
-
-                <rect x="5" y="17" width="38" height="4"/>
-
-                <rect x="8" y="23" width="6" height="15"/>
-                <rect x="21" y="23" width="6" height="15"/>
-                <rect x="34" y="23" width="6" height="15"/>
-
-                <rect x="5" y="40" width="38" height="3"/>
-                <rect x="2" y="45" width="44" height="3"/>
-
-            </svg>
-
-            <span>City Decisions Tracker</span>
-
-        </a>
-
-        <nav>
-            <a href="index.html" class="active">Search</a>
-            <a href="upload.html" data-private hidden>Upload</a>
-            <a href="review.html" data-private hidden>Review</a>
-            <a href="login.html" id="reviewerAccess">Reviewer Login</a>
-            <button id="logout" hidden>Logout</button>
-        </nav>
-
-    </header>
-
-    <main>
-
-        <h1>Search Decisions</h1>
-
-        <p id="message" role="status"></p>
-
-        <form id="searchForm" class="panel">
-
-            <label>
-                Keyword
-
-                <input type="text" name="keyword"
-                    placeholder="Search by keyword...">
-            </label>
-
-            <div class="filters">
-
-                <label>
-                    City
-
-                    <input type="text" name="city"
-                        maxlength="100"
-                        placeholder="All cities">
-                </label>
-
-                <label>
-                    Topic
-
-                    <input type="text" name="topic"
-                        maxlength="100"
-                        placeholder="All topics">
-                </label>
-
-                <label>
-                    Decision Status
-
-                    <select name="decisionStatus" class="statuses">
-                        <option value="">All statuses</option>
-                    </select>
-                </label>
-
-                <label>
-                    Meeting Date
-
-                    <input type="date" name="meetingDate">
-                </label>
-
-            </div>
-
-            <div class="actions">
-
-                <button type="submit">
-                    Search
-                </button>
-
-                <button type="reset" class="secondary">
-                    Clear
-                </button>
-
-                <button type="button" id="export"
-                    class="secondary" disabled>
-                    Export JSON
-                </button>
-
-            </div>
-
-        </form>
-
-        <section class="panel">
-
-            <h2 id="count">Search Results</h2>
-
-            <div class="scroll">
-
-                <table>
-
-                    <thead>
-
-                        <tr>
-                            <th>Item #</th>
-                            <th>Title</th>
-                            <th>City</th>
-                            <th>Meeting Date</th>
-                            <th>Status</th>
-                        </tr>
-
-                    </thead>
-
-                    <tbody id="results"></tbody>
-
-                </table>
-
-            </div>
-
-        </section>
-
-    </main>
-
-    <footer>
-        City Decisions Tracker
-    </footer>
-
+<body class="home-page">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header>
+    <a class="brand" href="index.html"><svg class="logo" width="36" height="36" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true"><polygon points="24,3 2,15 46,15"/><rect x="5" y="17" width="38" height="4"/><rect x="8" y="23" width="6" height="15"/><rect x="21" y="23" width="6" height="15"/><rect x="34" y="23" width="6" height="15"/><rect x="5" y="40" width="38" height="3"/><rect x="2" y="45" width="44" height="3"/></svg><span>City Decisions Tracker</span></a>
+    <nav aria-label="Main navigation">
+      <a href="index.html" aria-current="page">Home</a>
+      <a href="search.html">Public Search</a>
+      <a href="login.html">Reviewer Login</a>
+    </nav>
+  </header>
+  <main id="main-content">
+    <section class="welcome" aria-labelledby="welcome-title">
+      <div>
+        <p class="eyebrow">OFFICIAL SOURCES. CLEARER DECISIONS.</p>
+        <h1 id="welcome-title">Understand the decisions shaping your city.</h1>
+        <p class="intro">Find council items, check their recorded status, and follow the official documents behind them.</p>
+        <a class="button home-primary" href="search.html">Public Search</a>
+      </div>
+      <aside class="source-note" aria-label="About the records">
+        <span class="source-label">FROM DOCUMENT TO DECISION</span>
+        <h2>See the evidence behind each record.</h2>
+        <p>Agendas, staff reports and meeting minutes provide the context. Published records link back to their official sources.</p>
+        <div class="paper-line">Council item</div>
+        <div class="paper-line">Decision status</div>
+        <div class="paper-line">Official source and page reference</div>
+      </aside>
+    </section>
+    <section class="home-section" aria-labelledby="how-title">
+      <h2 id="how-title">How to explore a decision</h2>
+      <div class="home-steps">
+        <article><h3>Find an item</h3><p>Search published records by keyword, city, topic, status or meeting date.</p></article>
+        <article><h3>Check its status</h3><p>See whether an item is scheduled, recommended, discussed, approved or not verified.</p></article>
+        <article><h3>Read the source</h3><p>Open official links and inspect the supporting page references and excerpts.</p></article>
+      </div>
+    </section>
+    <section class="reviewer-note" aria-labelledby="reviewer-title">
+      <div><h2 id="reviewer-title">Review Decision Records</h2><p>Sign in to upload official documents, verify supporting evidence and publish reviewed decision records.</p></div>
+      <a class="button secondary" href="login.html">Reviewer Login</a>
+    </section>
+  </main>
+  <footer>
+    <p>City Decisions Tracker</p>
+    <p>This is not an official municipal website. Refer to linked official sources for authoritative records.</p>
+  </footer>
 </body>
 </html>

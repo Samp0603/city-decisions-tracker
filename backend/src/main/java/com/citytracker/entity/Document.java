@@ -2,6 +2,7 @@
 package com.citytracker.entity;
 
 import jakarta.persistence.*;
+import com.citytracker.util.OfficialUrlNormalizer;
 
 @Entity
 @Table(name = "documents")
@@ -18,14 +19,15 @@ public class Document {
     @Column(name = "official_url", nullable = false, length = 2048)
     private String officialUrl;
 
+    @Column(name = "normalized_official_url", nullable = false, length = 2048)
+    private String normalizedOfficialUrl;
+
     @Column(name = "document_type", nullable = false, length = 40)
     private String documentType;
 
-    @Column(name = "file_hash", nullable = false, length = 64)
-    private String fileHash;
-
-    @Column(name = "extraction_state", nullable = false, length = 20)
-    private String extractionState = "pending";
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "pdf_content_id", nullable = false)
+    private PdfContent pdfContent;
 
     public Document() {
     }
@@ -48,6 +50,8 @@ public class Document {
 
     public void setOfficialUrl(String officialUrl) {
         this.officialUrl = officialUrl;
+        this.normalizedOfficialUrl = officialUrl == null
+                ? null : OfficialUrlNormalizer.normalize(officialUrl);
     }
 
     public String getDocumentType() {
@@ -58,19 +62,28 @@ public class Document {
         this.documentType = documentType;
     }
 
-    public String getFileHash() {
-        return fileHash;
+    public String getNormalizedOfficialUrl() {
+        return normalizedOfficialUrl;
     }
 
-    public void setFileHash(String fileHash) {
-        this.fileHash = fileHash;
+    public PdfContent getPdfContent() {
+        return pdfContent;
     }
 
+    public void setPdfContent(PdfContent pdfContent) {
+        this.pdfContent = pdfContent;
+    }
+
+    @Transient
     public String getExtractionState() {
-        return extractionState;
+        return pdfContent == null ? null : pdfContent.getExtractionState();
     }
 
-    public void setExtractionState(String extractionState) {
-        this.extractionState = extractionState;
+    @PrePersist
+    @PreUpdate
+    private void normalizeOfficialUrl() {
+        if (officialUrl != null) {
+            normalizedOfficialUrl = OfficialUrlNormalizer.normalize(officialUrl);
+        }
     }
 }

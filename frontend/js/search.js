@@ -10,6 +10,11 @@ let searchVersion = 0;
 
 async function search() {
 
+    if (!ITEM_API_AVAILABLE) {
+        $("export").disabled = true;
+        message("Public decision search and export are awaiting backend APIs.");
+        return;
+    }
     const version = ++searchVersion;
 
     const filters = Object.fromEntries(

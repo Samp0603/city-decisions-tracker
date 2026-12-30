@@ -575,3 +575,41 @@ footer {
     }
 
 }
+/* Welcome homepage */
+/* Home-page styles only; existing application styles remain in style.css. */
+.home-page main { max-width: 1120px; margin: 48px auto; }
+.home-page .welcome { display:grid; grid-template-columns:1.3fr 1fr; gap:48px; align-items:center; padding:24px 0 48px; }
+.home-page .eyebrow,.home-page .source-label { font-size:.875rem; font-weight:700; letter-spacing:.08em; color:#235878; }
+.home-page .welcome h1 { background:none; padding:0; border-radius:0; font-size:clamp(2rem,4.5vw,3.5rem); line-height:1.12; margin:16px 0 24px; }
+.home-page .intro { font-size:1.125rem; margin-bottom:28px; max-width:52ch; }
+.home-page .home-primary { display:inline-block; background:#07365c; color:white; text-decoration:none; padding:14px 24px; border-radius:6px; font-weight:700; }
+.home-page .source-note { background:#dceaf7; padding:32px; border-radius:12px; border-top:5px solid #07365c; }
+.home-page .source-note h2 { margin:16px 0; }
+.home-page .paper-line { background:#fff; padding:12px 16px; margin-top:10px; border-left:3px solid #49789b; }
+.home-page .home-section { padding:32px 0; }
+.home-page .home-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; }
+.home-page .home-steps article { border-top:2px solid #b4cadc; padding-top:12px; }
+.home-page h3 { font-size:1.125rem; margin:8px 0; }
+.home-page .reviewer-note { display:flex; justify-content:space-between; align-items:center; gap:24px; flex-wrap:wrap; padding:24px 0; }
+.home-page .reviewer-note p { margin-bottom:0; }
+.home-page nav [aria-current="page"] { text-decoration:underline; text-underline-offset:6px; }
+.home-page .skip-link { position:absolute; top:0; left:16px; transform:translateY(-150%); padding:12px; background:white; color:#07365c; z-index:10; }
+.home-page .skip-link:focus { transform:translateY(0); }
+.home-page a:focus-visible { outline:3px solid #ad6500; outline-offset:5px; }
+@media(max-width:760px) {
+ .home-page main { margin:24px auto; }
+ .home-page .welcome,.home-page .home-steps { grid-template-columns:1fr; gap:24px; }
+ .home-page .welcome { padding-bottom:20px; }
+ .home-page nav { gap:16px; }
+}
+
+.home-page .brand { display:flex; align-items:center; gap:12px; }
+.home-page .brand .logo { flex-shrink:0; }
+
+.home-page header nav { display:flex; gap:32px; flex-wrap:wrap; align-items:center; }
+.home-page header nav a { padding:8px 0; }
+.home-page .reviewer-note > div { max-width:650px; }
+.home-page .home-primary:hover { background:#124e7b; }
+.home-page footer p { margin:6px auto; max-width:75ch; }
+@media(max-width:760px) { .home-page .source-note { padding:24px; } .home-page header nav { gap:24px; } }
+@media(max-width:380px) { .home-page header nav { gap:16px; } .home-page header nav a { font-size:14px; } }

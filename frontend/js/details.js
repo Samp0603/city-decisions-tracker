@@ -1,6 +1,10 @@
 // Retrieve Published Item Details
 
 async function load() {
+    if (!ITEM_API_AVAILABLE) {
+        message("Published decision details are awaiting the backend API.");
+        return;
+    }
 
     try {
 

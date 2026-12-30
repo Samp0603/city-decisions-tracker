@@ -3,6 +3,7 @@ package com.citytracker.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDate;
+import com.citytracker.util.OfficialUrlNormalizer;
 
 @Entity
 @Table(name = "meetings")
@@ -21,6 +22,12 @@ public class Meeting {
     @Column(name = "stable_source_id")
     private String stableSourceId;
 
+    @Column(name = "meeting_source_url", columnDefinition = "TEXT")
+    private String meetingSourceUrl;
+
+    @Column(name = "normalized_meeting_source_url", columnDefinition = "TEXT")
+    private String normalizedMeetingSourceUrl;
+
     // Constructors
     public Meeting() {
     }
@@ -29,6 +36,12 @@ public class Meeting {
         this.city = city;
         this.meetingDate = meetingDate;
         this.stableSourceId = stableSourceId;
+    }
+
+    public Meeting(String city, LocalDate meetingDate, String stableSourceId,
+                   String meetingSourceUrl) {
+        this(city, meetingDate, stableSourceId);
+        setMeetingSourceUrl(meetingSourceUrl);
     }
 
     // Getters and setters
@@ -58,5 +71,28 @@ public class Meeting {
 
     public void setStableSourceId(String stableSourceId) {
         this.stableSourceId = stableSourceId;
+    }
+
+    public String getMeetingSourceUrl() {
+        return meetingSourceUrl;
+    }
+
+    public void setMeetingSourceUrl(String meetingSourceUrl) {
+        this.meetingSourceUrl = meetingSourceUrl;
+        this.normalizedMeetingSourceUrl = meetingSourceUrl == null
+                || meetingSourceUrl.isBlank()
+                ? null : OfficialUrlNormalizer.normalize(meetingSourceUrl);
+    }
+
+    public String getNormalizedMeetingSourceUrl() {
+        return normalizedMeetingSourceUrl;
+    }
+
+    @PrePersist
+    @PreUpdate
+    private void normalizeMeetingSourceUrl() {
+        if (meetingSourceUrl != null && !meetingSourceUrl.isBlank()) {
+            normalizedMeetingSourceUrl = OfficialUrlNormalizer.normalize(meetingSourceUrl);
+        }
     }
 }
