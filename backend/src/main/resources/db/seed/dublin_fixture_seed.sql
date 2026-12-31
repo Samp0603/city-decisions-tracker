@@ -50,6 +50,26 @@ BEGIN
     ) THEN
         RAISE EXCEPTION 'Dublin fixture seed: an existing stable meeting identity has a conflicting meeting source URL';
     END IF;
+
+    -- A stable ID and a URL may each resolve to a different existing row.
+    -- Do not attach the URL to the stable-ID row in that case.
+    IF EXISTS (
+        SELECT 1
+        FROM (VALUES
+            ('DUB-CC-2026-11-17', 'https://www.dublin.ca.gov/m/calendar/event/detail/7886'),
+            ('DUB-CC-2026-12-01', 'https://www.dublin.ca.gov/m/calendar/event/detail/7876')
+        ) AS v(stable_source_id, meeting_source_url)
+        JOIN meetings stable_match
+          ON lower(stable_match.city) = 'dublin'
+         AND stable_match.stable_source_id = v.stable_source_id
+        JOIN meetings url_match
+          ON lower(url_match.city) = 'dublin'
+         AND url_match.normalized_meeting_source_url =
+             cdt_normalize_http_url(v.meeting_source_url)
+        WHERE stable_match.id <> url_match.id
+    ) THEN
+        RAISE EXCEPTION 'Dublin fixture seed: stable ID and source URL resolve to different meetings';
+    END IF;
 END;
 $$;
 
