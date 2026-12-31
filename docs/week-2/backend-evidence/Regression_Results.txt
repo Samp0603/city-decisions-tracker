@@ -1,9 +1,0 @@
-Combined backend regression: BUILD SUCCESS
-Java 21; PostgreSQL 17.12; isolated cdt_cab6e6f_regression database.
-Tests: 319
-Failures: 0
-Errors: 0
-Skipped: 0
-All four official Dublin fixture tests included.
-One complete Maven execution, with the Mockito startup agent for this Windows environment.
-Two additional integration tests cover stale CSRF rejection/recovery and missing routes returning 404.

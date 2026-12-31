@@ -826,7 +826,7 @@ The backend implementation and regression verification are complete within the a
 
 ## Integrated verification update - December 31, 2026
 
-This update supersedes the earlier pending-publication and browser-investigation status for the merged candidate. Michael's `663b133` and Edward's `f8ef30e` are included. One full backend run passed 319 tests, frontend tests passed 15 checks, and live API testing passed 82 checks. See [Week 2 verification](week-2/Week_2_Summary.md) for results and remaining data-access limitations.
+This update supersedes the earlier pending-publication and browser-investigation status for the merged candidate. Michael's `663b133` and Edward's `f8ef30e` are included. One full backend run passed 319 tests, frontend tests passed 15 checks, and live API testing passed 82 checks. See [integration verification at commit 1df87ba](https://github.com/Samp0603/city-decisions-tracker/blob/1df87ba852c6000ba0e4ab9e2ce55cf0dbb03b79/docs/week-2/Week_2_Summary.md) for results and remaining data-access limitations.
 
 CSRF failures now return HTTP **403** with JSON code **`CSRF_INVALID`**. A normal authorization failure still uses **`FORBIDDEN`**. Endpoint paths, DTO fields and HTTP statuses remain unchanged. The browser refreshes `/api/auth/csrf` and retries a modifying request **once only** when the code is `CSRF_INVALID`; it preserves the original JSON or multipart body. It never replays a permission failure, HTTP 500 or uncertain network failure. Missing routes return HTTP 404; the frontend favicon is served successfully. Expired private-page sessions show a sign-in message.
 
