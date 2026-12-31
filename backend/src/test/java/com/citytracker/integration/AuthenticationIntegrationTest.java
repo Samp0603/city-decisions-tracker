@@ -14,6 +14,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -57,7 +59,7 @@ class AuthenticationIntegrationTest {
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content(loginJson(username, password)))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+                .andExpect(jsonPath("$.code").value("CSRF_INVALID"));
 
         CsrfContext csrf = csrfContext();
         mvc.perform(loginRequest(username, "incorrect-test-password", csrf))
@@ -119,6 +121,37 @@ class AuthenticationIntegrationTest {
         mvc.perform(get("/api/auth/session"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.authenticated").value(false));
+    }
+
+    @Test
+    void stalePreLoginTokenIsRejectedBeforeLogoutAndFreshTokenRecovers() throws Exception {
+        CsrfContext initial = csrfContext();
+        MvcResult login = mvc.perform(loginRequest(username, password, initial))
+                .andExpect(status().isOk()).andReturn();
+        MockHttpSession session = (MockHttpSession) login.getRequest().getSession(false);
+        assertNotNull(session);
+
+        mvc.perform(post("/api/auth/logout").session(session)
+                        .header(initial.headerName(), initial.token()))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("CSRF_INVALID"));
+        mvc.perform(get("/api/auth/session").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.authenticated").value(true));
+
+        CsrfContext fresh = csrfContext(session);
+        mvc.perform(post("/api/auth/logout").session(session)
+                        .header(fresh.headerName(), fresh.token()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void undefinedApiAndMissingStaticResourceReturn404InsteadOf500() throws Exception {
+        for (String path : List.of("/api/not-an-endpoint", "/missing-demo-page.html")) {
+            mvc.perform(get(path))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+        }
     }
 
     private CsrfContext csrfContext() throws Exception {

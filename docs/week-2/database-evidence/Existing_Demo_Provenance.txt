@@ -1,0 +1,7 @@
+
+documentId type    pages result detail
+---------- ----    ----- ------ ------
+         1 agenda      7 PASS   Official fixture hash, bytes, physical file and all page text verified.
+         2 minutes     4 PASS   Official fixture hash, bytes, physical file and all page text verified.
+
+Read-only audit: no records or physical PDFs were changed. Different source versions require review, not automatic replacement.

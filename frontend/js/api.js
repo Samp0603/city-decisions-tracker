@@ -29,6 +29,7 @@ const TYPES = [
 ];
 
 let csrf = null;
+let csrfRequest = null;
 
 // Retrieve an HTML element by ID
 
@@ -48,9 +49,9 @@ function label(value) {
 
 // Shared API Request Function
 
-async function api(path, options = {}) {
+async function api(path, options = {}, retryCsrf = true) {
 
-    const method = options.method || "GET";
+    const method = (options.method || "GET").toUpperCase();
 
     const headers = new Headers(options.headers || {});
 
@@ -61,8 +62,12 @@ async function api(path, options = {}) {
     if (method !== "GET" && method !== "HEAD") {
 
         if (!csrf) {
-
-            csrf = await api("/auth/csrf");
+            if (!csrfRequest) {
+                csrfRequest = api("/auth/csrf").finally(() => {
+                    csrfRequest = null;
+                });
+            }
+            csrf = await csrfRequest;
         }
 
         headers.set(csrf.headerName, csrf.token);
@@ -109,10 +114,20 @@ async function api(path, options = {}) {
 
     } catch {
 
-        throw new Error(
+        const error = new Error(
             "The server did not return JSON (HTTP " + response.status + "). " +
             "Check the backend connection or authentication."
         );
+        error.status = response.status;
+        throw error;
+    }
+
+    // A CSRF rejection happens before the controller runs, so retry once only
+    // for this explicit code. Never replay permission failures or HTTP 500s.
+    if (retryCsrf && method !== "GET" && method !== "HEAD" &&
+        response.status === 403 && data?.code === "CSRF_INVALID") {
+        csrf = null;
+        return api(path, options, false);
     }
 
     // Handle unsuccessful requests
@@ -153,6 +168,11 @@ function message(text, error = false) {
 
 function fail(error) {
 
+    if (error.status === 401 && $("privateContent")) {
+        $("reviewerAccess").hidden = false;
+        message("Your session has ended. Sign in again before retrying.", true);
+        return;
+    }
     message(error.message || String(error), true);
 }
 

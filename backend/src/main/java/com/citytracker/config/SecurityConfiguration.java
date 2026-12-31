@@ -23,6 +23,7 @@ import org.springframework.security.web.authentication.session.CompositeSessionA
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
 import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
@@ -84,9 +85,15 @@ public class SecurityConfiguration {
         AuthenticationEntryPoint unauthorized = (request, response, exception) ->
                 writeError(response, objectMapper, HttpStatus.UNAUTHORIZED,
                         "UNAUTHORIZED", "Authentication is required.");
-        AccessDeniedHandler forbidden = (request, response, exception) ->
+        AccessDeniedHandler forbidden = (request, response, exception) -> {
+            if (exception instanceof CsrfException) {
                 writeError(response, objectMapper, HttpStatus.FORBIDDEN,
-                        "FORBIDDEN", "Access is forbidden or the CSRF token is invalid.");
+                        "CSRF_INVALID", "The CSRF token is missing or expired. Refresh it before retrying.");
+            } else {
+                writeError(response, objectMapper, HttpStatus.FORBIDDEN,
+                        "FORBIDDEN", "Reviewer access is required.");
+            }
+        };
 
         http
                 .httpBasic(AbstractHttpConfigurer::disable)

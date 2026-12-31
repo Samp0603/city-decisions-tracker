@@ -1,0 +1,5 @@
+Dublin seed verification: PASS
+Database: isolated cdt_final_acceptance
+Seed applied twice after verified official uploads and publication.
+Meeting, document, PDF content, item and evidence record fingerprints unchanged.
+No original database or demo records were modified.

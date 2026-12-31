@@ -45,9 +45,9 @@ Flyway applies migrations automatically at startup. Use an approved database and
 ## Fixtures, tests and demo
 
 - [Dublin fixtures](dublin-fixtures/README.md): official PDFs, upload metadata and evidence. Upload the PDFs through the app; repository copies alone do not populate application storage. The reviewed [seed script](backend/src/main/resources/db/seed/dublin_fixture_seed.sql) is available for coordinated fixture setup.
-- **Frontend tests:** from the repository root, run `node --test frontend/tests/integration.test.cjs` (Node.js 21+). These use mocked APIs.
+- **Frontend tests:** from the repository root, run `node --test frontend/tests/*.test.cjs` (Node.js 21+). These use mocked APIs.
 - **Backend tests:** from `backend`, run `.\mvnw.cmd test` with a separate disposable test database configured. Set `CITY_TRACKER_FIXTURE_DIR` to the absolute `dublin-fixtures/source-pdfs` folder to include the official PDF tests.
-- [Week 1 evidence](docs/week-1/Week_1_Summary.md) · [API contract](API_Contract.md) · [Database decisions](docs/DATABASE_DESIGN_DECISIONS.md).
+- [Week 1 evidence](docs/week-1/Week_1_Summary.md) · [Week 2 checks and evidence](docs/week-2/Week_2_Summary.md) · [API contract](API_Contract.md) · [Database decisions](docs/DATABASE_DESIGN_DECISIONS.md).
 
 The [Firebase frontend preview](https://city-decision-tracker.web.app/) is static only; the backend and PostgreSQL are not connected to it. To redeploy that preview, use an authorized Firebase account and run `firebase deploy --only hosting` from the repository root. Demonstrate the integrated app locally until a shared backend is deployed. **Final demo recording: pending.**
 

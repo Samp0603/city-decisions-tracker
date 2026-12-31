@@ -29,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -92,6 +93,7 @@ public class AuthController {
     private AuthSessionResponse sessionResponse(Authentication authentication) {
         List<String> roles = authentication.getAuthorities().stream()
                 .map(authority -> authority.getAuthority())
+                .filter(Objects::nonNull)
                 .filter(authority -> authority.startsWith("ROLE_"))
                 .sorted()
                 .toList();

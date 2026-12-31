@@ -24,9 +24,10 @@ function setup() {
         window: {location:{}}, Headers, URL, URLSearchParams, FormData:FakeFormData,
         fetch: async (url, options) => {
             calls.push({url, options});
-            const result = responses[url];
+            const configured = responses[url];
+            const result = typeof configured === "function" ? await configured(url, options) : configured;
             assert.ok(result, "Unexpected request: " + url);
-            return {ok: result.status < 400, status:result.status, text:async()=>JSON.stringify(result.body)};
+            return {ok: result.status < 400, status:result.status, text:async()=>result.raw ?? JSON.stringify(result.body)};
         }
     });
     responses["/api/auth/session"] = {status:200,body:{authenticated:true,roles:["ROLE_REVIEWER"]}};
