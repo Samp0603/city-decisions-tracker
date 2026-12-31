@@ -52,15 +52,3 @@ Flyway applies migrations automatically at startup. Use an approved database and
 The [Firebase frontend preview](https://city-decision-tracker.web.app/) is static only; the backend and PostgreSQL are not connected to it. To redeploy that preview, use an authorized Firebase account and run `firebase deploy --only hosting` from the repository root. Demonstrate the integrated app locally until a shared backend is deployed. **Final demo recording: pending.**
 
 Team: **Sam — frontend; Edward — backend; Michael — database.**
-
-## Backend verification
-
-Backend refinement and regression verification were completed on December 30, 2026.
-
-- All 317 distinct backend tests passed across two complementary regression runs.
-- All four official Dublin fixture integration tests passed.
-- All four Flyway migrations were successfully validated.
-- No assertion failures, unresolved automated test errors or skipped tests remain.
-- Database-dependent testing used an authorized disposable test database.
-
-See the [API contract](API_Contract.md) and [implementation plan](docs/IMPLEMENTATION_PLAN.md) for detailed backend refinements, verification results and outstanding matters.
