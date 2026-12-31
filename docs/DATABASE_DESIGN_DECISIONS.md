@@ -1,6 +1,6 @@
 # Database Design Decisions
 
-**Status:** The Database V2 architecture decisions recorded below were approved by Michael on **2026-12-16**. Approval records the architecture direction; it does not mean Database V2 is implemented or authorize database changes.
+**Status:** The Database V2 architecture decisions recorded below were approved by Michael on **2026-12-16** and are implemented in the integrated application. V1–V4 remain forward-only. See the [Week 2 verification](week-2/database-evidence/Database_Summary.md) for the current verification results. Historical findings below describe earlier snapshots and do not authorize database changes.
 
 ## Approval register
 
@@ -159,18 +159,15 @@ handover section below.
 - The default runtime is Java 25.0.2; Java 21.0.10 is also installed. The full Maven suite ran with Java 21 against the fresh disposable PostgreSQL 17.12 database: 317 tests passed, 0 failures, 0 errors, 0 skipped. All four Dublin fixture tests ran and passed (`shouldProcessOfficialDublinAgenda`, `shouldStoreBothOfficialDocumentsIndependently`, `shouldProcessOfficialDublinMinutes`, `shouldReuseIdenticalOfficialDublinPdf`). These fixture tests verify physical storage and extraction; the separate upload integration tests use generated PDFs. The temporary PostgreSQL server is stopped.
 - No Flyway repair, migration, seed or write was run against the original, recovery or integration-test database. No Git merge, commit or push was performed. The fresh disposable test database and backup clone were the only databases modified.
 
-## Coordination and verification tasks
+## Integration status
 
-The architecture decisions above are approved. The following integration work remains to be coordinated; it does not reopen those decisions:
+The approved identity, shared content, evidence and document-page decisions are
+implemented in the integrated application. The Dublin seed uses content-first
+associations and rejects conflicting meeting identities. Current verification is
+recorded in the [Week 2 database summary](week-2/database-evidence/Database_Summary.md).
+Historical verification and recovery records below are retained for audit.
 
-- The current upload request has `city`, `meetingDate`, `officialUrl`, `documentType`, optional `stableSourceId` and a file, but no `meetingSourceUrl`. Align the request and API contract so it accepts the approved primary identity or fallback. Do not require `sourceSystem`, jurisdiction or other unapproved identity fields.
-- Confirm compatibility for existing clients that provide a stable ID and for requests using the fallback URL. Keep `meetingSourceUrl` separate from document `officialUrl`.
-- **Edward:** verify HTTP 409 behavior and finalize duplicate-upload response statuses/bodies for other cases.
-- **Edward and Sam:** align cross-meeting evidence policy with reviewer verification, API validation and frontend selection.
-- **Edward and Sam:** resolve the DocumentPage `id` inconsistency in the API contract; do not add a page-ID mapping absent a real consumer.
-- **Edward and Michael:** confirm Dublin fixture storage import/verification and extraction seeding workflow. Do not represent source fixture PDFs as already present in application storage.
-
-## Migration risks and compatibility notes
+## Historical migration risks and compatibility notes
 
 - Existing hashes are non-unique and may repeat across valid associations. A unique constraint on `documents.file_hash` would incorrectly collapse associations.
 - Existing document IDs are API identifiers and evidence FKs. Replacing rows or regenerating IDs would break references and clients.
@@ -346,7 +343,7 @@ integration database.
 - Existing source provenance questions remain separate from
   migration compatibility verification.
 
-### Architecture and Migration Approval Status
+### Historical architecture and migration approval status
 
 The approved database architecture remains unchanged.
 

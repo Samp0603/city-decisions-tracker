@@ -1,6 +1,10 @@
 # Database V2 Implementation Specification
 
-**Status:** Ordered implementation specification for Michael's direction. The architecture decisions listed as Approved in `DATABASE_DESIGN_DECISIONS.md` were approved on 2026-12-16. This plan does not authorize execution, a database migration, or a production rollout. Obtain separate authorization before implementation and before any database-writing operation.
+**Status:** The approved database architecture is implemented in the integrated
+application. This specification and its dated verification sections retain the
+implementation and migration history. See the [Week 2 database summary](week-2/database-evidence/Database_Summary.md)
+for current results. Further database writes and migrations require separate
+authorization.
 
 ## Implementation roles
 
@@ -29,6 +33,11 @@ results, the later dated reconciliation findings supersede them.
 - Current V3's unconditional identity-check creation is incompatible with a clean database that has already applied current V2, which creates the same check as `NOT VALID`. Its validation succeeded against rows in the supplied backup snapshot, but the live database has not been checked. Confirm V3 application status in original, recovery and test databases before editing or reusing that migration.
 - The default runtime is Java 25.0.2; Java 21.0.10 is installed. The full Maven suite ran with Java 21 against fresh disposable PostgreSQL 17.12: 317 tests passed, 0 failures, 0 errors and 0 skipped. All four Dublin fixture tests passed; they verify fixture storage and extraction. Upload endpoint integration tests use generated PDFs. The temporary server is stopped.
 - No repair, migration, seed or write targeted the original, recovery or integration-test database. The fresh test database and a separate backup clone were the only databases modified. No Git merge, commit or push was performed.
+
+## Historical implementation phases
+
+The phases below record the approved implementation sequence and verification
+history. Current database verification is recorded in the Week 2 summary.
 
 ## Phase 0 — Approved decisions and integration prerequisites
 
@@ -156,18 +165,14 @@ Add/extend tests to cover:
 
 Run targeted tests and the full backend suite only in an approved configuration. Do not run database-writing tests, seed SQL or Flyway against a shared or production database without explicit authorization and a confirmed disposable database. Report exact totals, failures, errors, skips and environment limitations; distinguish tests actually run from those not run. No tests were run as part of this documentation task.
 
-## Dependencies, risks and decision gates
+## Remaining database considerations
 
-- The meeting identity decision is approved. The current API upload request lacks `meetingSourceUrl`, and the API contract must be coordinated with Edward and Sam to represent the approved primary/fallback inputs without adding mandatory fields beyond city plus one approved identity value.
-- Data-dependent migration design remains blocked on an authorized read-only database/storage snapshot and duplicate/conflict inventory. Do not finalize destructive or constraining migration steps from V1 schema alone.
-- Official URL normalization behavior is approved; the exact database representation of its matching key must implement the approved conservative rules without changing the original URL.
-- Existing duplicate hashes are valid across associations. Collapsing document rows would lose meeting/source identity and can invalidate evidence.
-- Existing hashes, page text and extraction states may be inconsistent; inventory and reconcile before backfill.
-- Database hashes do not prove physical files exist or match. Missing/unverified files require an explicit storage state and recovery plan.
-- Page ownership changes can break document-based retrieval and cascade behavior. Public page IDs are not present in the concrete DTO, but the API contract table lists an ID; resolve the contract discrepancy before deciding on any compatibility mapping.
-- Filesystem and PostgreSQL writes are separate resources; immutable orphan reconciliation is required.
-- The Dublin seed currently writes hashes/states directly on `documents`, omits meeting source URLs, and inserts no pages. It must be aligned to V2 without claiming files/pages are present when they are not.
-- The API contract describes endpoints that are not implemented in the inspected Java source. Edward must coordinate backend API integration and error behavior; Sam must coordinate frontend integration. Keep cross-meeting evidence permitted in storage and subject to reviewer verification in the coordinated API/frontend behavior.
+- Preserve document and evidence IDs and keep cross-meeting evidence permitted.
+- Verify physical bytes against SHA-256 before treating storage as available.
+- Review unverified content and source provenance with the owner before any
+  corrective data or file operation. See the Week 2 database summary.
+- Keep V1–V4 unchanged. Any future schema change requires a reviewed forward-only
+  migration and an authorized disposable rehearsal.
 
 ## Historical verification baseline from the initial implementation plan
 

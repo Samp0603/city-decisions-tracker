@@ -1,33 +1,37 @@
-# Dublin City Council Fixtures
+# Dublin City Council fixtures
 
-## Status
+The [manifest](dublin-fixtures.json) records the two official Dublin PDFs,
+source URLs, hashes, byte sizes, page counts, items and evidence references.
+The manifest is descriptive data. The executable, idempotent seed is
+[the Dublin seed](../backend/src/main/resources/db/seed/dublin_fixture_seed.sql).
 
-Draft fixture manifest with official PDF evidence inspected.
-Pending database integration.
+| Fixture | Bytes | Pages |
+| --- | ---: | ---: |
+| November 17 minutes | 188955 | 4 |
+| December 1 agenda | 103177 | 7 |
 
-## Contents
+The manifest includes Winter Storm Season Preparation (not verified), the
+Emergency Operations Plan (approved), and Zoning Regulations for Data Centers
+(discussed). Their fixture publication state is draft.
 
-- Two Dublin City Council meetings: November 17 and December 1, 2026.
-- Three City Council items with verified evidence references.
-- Winter Storm Season Preparation: not_verified.
-- Emergency Operations Plan: approved.
-- Zoning Regulations for Data Centers: discussed.
+## Using the fixtures
 
-## Verified Documents
+1. Use an authorized disposable PostgreSQL database with Flyway V1–V4 applied.
+2. Run `psql -v ON_ERROR_STOP=1 -f backend/src/main/resources/db/seed/dublin_fixture_seed.sql`
+   with the approved connection settings. The seed preserves existing IDs and rejects conflicting meeting
+   identities. It creates content metadata in `unverified`/`pending` state.
+3. Upload the PDFs from `source-pdfs/` through the authenticated application
+   workflow using the manifest's meeting and document URLs. The application
+   verifies storage and extracts canonical pages. A repository copy alone does
+   not establish application storage availability.
+4. Verify hashes, sizes, states, pages and relationships using the
+   [read-only verification queries](../docs/week-2/database-evidence/Week_2_Database_Verification.sql).
 
-- November 17, 2026 official meeting minutes.
-- December 1, 2026 official meeting agenda.
-- PDF page references and SHA-256 hashes recorded in dublin-fixtures.json.
+The four Dublin fixture tests require `CITY_TRACKER_FIXTURE_DIR` to point to
+`source-pdfs`. Use only isolated test storage and a disposable test database.
+Do not run the seed against an existing project database without approval.
 
-## Important Limitations
-
-- This is not executable database seed data.
-- Publication state remains draft for all three items.
-- Shared PDF storage architecture still requires backend alignment.
-
-## Next Steps
-
-1. Finalize shared PDF storage design with the backend team.
-2. Align the fixture manifest with the final database schema.
-3. Prepare executable seed data.
-4. Run database integration tests.
+The manifest's historical status describes its original preparation. Publication
+state and current database contents are determined by the database and
+reviewer workflow. For provenance concerns, preserve existing files and consult
+the [Week 2 database summary](../docs/week-2/database-evidence/Database_Summary.md).
