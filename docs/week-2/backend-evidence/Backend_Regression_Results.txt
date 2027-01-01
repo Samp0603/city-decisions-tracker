@@ -1,0 +1,60 @@
+﻿CITY DECISIONS TRACKER
+Week 2 - Final Backend Regression Verification
+Contributor: Edward Ssevume
+Date: January 1, 2027
+Baseline: 09fc2c7
+Branch: feature/backend-final-verification
+Command: mvnw.cmd clean test
+
+=== VERIFIED REGRESSION RESULTS ===
+
+2027-01-01T00:55:41.360-05:00  INFO 19208 --- [city-decisions-tracker] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:5432/city_decisions_tracker_test (PostgreSQL 17.12)
+2027-01-01T00:55:41.424-05:00  INFO 19208 --- [city-decisions-tracker] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 4 migrations (execution time 00:00.027s)
+2027-01-01T00:55:41.490-05:00  INFO 19208 --- [city-decisions-tracker] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": 4
+2027-01-01T00:55:41.494-05:00  INFO 19208 --- [city-decisions-tracker] [           main] o.f.core.internal.command.DbMigrate      : Schema "public" is up to date. No migration necessary.
+	Database JDBC URL [jdbc:postgresql://localhost:5432/city_decisions_tracker_test]
+	Default catalog/schema: city_decisions_tracker_test/public
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.309 s -- in com.citytracker.CityDecisionsTrackerApplicationTests
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.023 s -- in com.citytracker.dto.DocumentListResponseTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in com.citytracker.dto.DocumentPageResponseTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.045 s -- in com.citytracker.dto.DocumentPagesResponseTest
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.352 s -- in com.citytracker.dto.DocumentResponseSerializationTest
+[INFO] Tests run: 33, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.104 s -- in com.citytracker.dto.DocumentUploadRequestTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.018 s -- in com.citytracker.dto.PublicSearchFilterTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.040 s -- in com.citytracker.exception.GlobalExceptionHandlerTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.020 s -- in com.citytracker.extraction.ExtractedPdfPageTest
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.046 s -- in com.citytracker.extraction.PdfExtractionResultTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.768 s -- in com.citytracker.extraction.PdfTextExtractionServiceTest
+2027-01-01T00:55:47.904-05:00  INFO 19208 --- [city-decisions-tracker] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:5432/city_decisions_tracker_test (PostgreSQL 17.12)
+2027-01-01T00:55:47.944-05:00  INFO 19208 --- [city-decisions-tracker] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 4 migrations (execution time 00:00.031s)
+2027-01-01T00:55:47.995-05:00  INFO 19208 --- [city-decisions-tracker] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": 4
+2027-01-01T00:55:47.995-05:00  INFO 19208 --- [city-decisions-tracker] [           main] o.f.core.internal.command.DbMigrate      : Schema "public" is up to date. No migration necessary.
+	Database JDBC URL [jdbc:postgresql://localhost:5432/city_decisions_tracker_test]
+	Default catalog/schema: city_decisions_tracker_test/public
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.970 s -- in com.citytracker.integration.AuthenticationIntegrationTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.547 s -- in com.citytracker.integration.DocumentUploadIntegrationTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.544 s -- in com.citytracker.integration.DublinFixtureIntegrationTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.122 s -- in com.citytracker.integration.PdfProcessingIntegrationTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.100 s -- in com.citytracker.repository.JpaPersistenceIntegrationTest
+[INFO] Tests run: 15, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.015 s -- in com.citytracker.service.DecisionStatusValidationServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.536 s -- in com.citytracker.service.DocumentQueryServiceTest
+[INFO] Tests run: 17, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.348 s -- in com.citytracker.service.ItemPublicationServiceTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.015 s -- in com.citytracker.service.MeetingIdentityResolverTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.108 s -- in com.citytracker.service.PdfValidationServiceTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.033 s -- in com.citytracker.service.PublicItemExportServiceTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.040 s -- in com.citytracker.service.PublicItemServiceTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.059 s -- in com.citytracker.service.ReviewerEvidenceServiceTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.164 s -- in com.citytracker.service.ReviewerItemServiceTest
+[INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.206 s -- in com.citytracker.storage.PdfStorageServiceTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in com.citytracker.util.FileHashUtilTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.004 s -- in com.citytracker.util.OfficialUrlNormalizerTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.037 s -- in com.citytracker.validation.DocumentTypeValidatorTest
+[INFO] Tests run: 23, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.042 s -- in com.citytracker.validation.HttpUrlValidatorTest
+[INFO] Tests run: 319, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  22.485 s
+[INFO] Finished at: 2027-01-01T00:55:52-05:00
+
+Maven exit code: 0
+Original environment variables restored.
+Regression result: 319 passed, 0 failures, 0 errors, 0 skipped.

@@ -36,7 +36,8 @@ SELECT coalesce(json_agg(row_to_json(t)),'[]'::json) FROM (
 } finally {
     $env:PGPASSWORD = $previousPassword
 }
-$records = @(($raw -join '') | ConvertFrom-Json)
+$parsedRecords = ($raw -join '') | ConvertFrom-Json
+$records = @($parsedRecords)
 $manifest = Get-Content (Join-Path $repoRoot 'dublin-fixtures/dublin-fixtures.json') -Raw | ConvertFrom-Json
 $results = @()
 foreach ($record in $records) {
