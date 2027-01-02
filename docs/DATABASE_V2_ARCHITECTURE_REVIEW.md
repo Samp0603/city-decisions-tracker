@@ -1,6 +1,10 @@
 # Database V2 Architecture Review
 
-**Status:** Technical review for Michael's approval. This document recommends an architecture; it does not approve or implement it.
+**Status:** Historical technical review. The proposals below describe the
+pre-V2 codebase and are superseded by the approved
+[Database Design Decisions](DATABASE_DESIGN_DECISIONS.md) and implemented
+V1–V4 migrations. Current verification is in the
+[Week 2 database summary](week-2/database-evidence/Database_Summary.md).
 
 ## Scope and findings
 

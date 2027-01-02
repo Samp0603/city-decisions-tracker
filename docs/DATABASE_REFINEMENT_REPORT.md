@@ -1,5 +1,7 @@
 # Database refinement and verification
 
+Historical refinement record. The integrated baseline and current results are in the [Week 2 database summary](week-2/database-evidence/Database_Summary.md).
+
 ## Scope and outcome
 
 PASS for the database refinement and isolated verification described below. No original database records or storage files were changed. No migrations or application code were edited. The provenance decisions listed below remain open.
